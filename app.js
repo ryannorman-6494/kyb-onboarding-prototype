@@ -276,8 +276,8 @@
   const LINK_NEW = "New applicant";
   // Which slice of the product is shown (decision slices-option). Slice 1 is the default: one person fills in everything and
   // nobody can be invited. Slice 2 is the fuller build, where an owner can be invited to fill in their own details.
-  const SLICE_1 = "Slice 1: one person, no invites";
-  const SLICE_2 = "Slice 2: invite owners";
+  const SLICE_1 = "Phase 1: one person, no invites";
+  const SLICE_2 = "Phase 2: invite owners";
   // Which Xplor division the applicant is onboarding with (decisions division-option, clubready-lease-by-division). In the real product Ops sets it in the admin portal before the form opens.
   const DIV_STANDARD = "Standard";
   const DIV_CLUBREADY = "ClubReady";
@@ -293,16 +293,13 @@
   // or the existing-user email and business picker. The sample business is the Fields start as option, not a start.
   const START_LOGIN = "New Odin User";
   const START_EXISTING = "Existing Odin user: New business";
-  // Owner ID scan trial (decision owner-id-scan-trial): a new owner opens on a choice between scanning their ID and typing the details. Off unless switched on in Prototype options.
-  const IDSCAN_OFF = "Off";
-  const IDSCAN_ON = "On: scan an ID or type";
 
   // Only whitelisted values are read from the URL, so query-string input
   // never reaches the markup or the state.
   function readContext() {
     const q = new URLSearchParams(location.search);
     return {
-      slice: q.get("slice") === "2" ? SLICE_2 : SLICE_1,
+      slice: q.get("phase") === "2" || q.get("slice") === "2" ? SLICE_2 : SLICE_1, // ?phase=2 (?slice=2 still works)
       moreInfo: q.get("moreinfo") === "simple" ? MOREINFO_SIMPLE : MOREINFO_CARDS, // SIMPLE TRIAL
       division: q.get("division") === "clubready" ? DIV_CLUBREADY : DIV_STANDARD,
       region: q.get("region") === "ca" ? "Canada" : "United States",
@@ -310,7 +307,7 @@
       lookup: q.get("lookup") === "off" ? LOOKUP_OFF : LOOKUP_ON,
       data: q.get("data") === "sample" ? "Sample business" : "Empty",
       showNotes: q.get("notes") === "1",
-      idscan: q.get("idscan") === "1" ? IDSCAN_ON : IDSCAN_OFF,
+      showErrors: q.get("errors") === "1",
       link: Object.prototype.hasOwnProperty.call(LINKS, q.get("link")) ? LINKS[q.get("link")] : LINK_NEW,
       pend: pendFromUrl(q.get("pend")),
       opsOwn: q.get("opsmsg") === "1" // Ops wrote their own message (decision more-info-ops-own-message)
@@ -318,7 +315,7 @@
   }
   function writeContext() {
     const q = new URLSearchParams();
-    if (ctx.slice === SLICE_2) q.set("slice", "2");
+    if (ctx.slice === SLICE_2) q.set("phase", "2");
     if (ctx.moreInfo === MOREINFO_SIMPLE) q.set("moreinfo", "simple"); // SIMPLE TRIAL
     if (ctx.division === DIV_CLUBREADY) q.set("division", "clubready");
     if (ctx.region === "Canada") q.set("region", "ca");
@@ -326,7 +323,7 @@
     if (ctx.lookup === LOOKUP_OFF) q.set("lookup", "off");
     if (ctx.data === "Sample business") q.set("data", "sample");
     if (ctx.showNotes) q.set("notes", "1");
-    if (ctx.idscan === IDSCAN_ON) q.set("idscan", "1");
+    if (ctx.showErrors) q.set("errors", "1");
     Object.keys(LINKS).forEach((k) => { if (ctx.link === LINKS[k]) q.set("link", k); });
     if (ctx.pend.join() !== PEND_DEFAULT.join()) q.set("pend", ctx.pend.join(","));
     if (ctx.opsOwn) q.set("opsmsg", "1");
@@ -340,16 +337,27 @@
   const licWord = () => (isCa() ? "licence" : "license");
   // Invites, owner links and hand-offs to someone else exist in slice 2 only.
   const invitesOn = () => ctx.slice === SLICE_2;
-  // A division other than Standard opens the prototype on the one step it changes (step 6) with the sample business filled in.
+  // The sub-cards owner form is the only one (decision owner-sub-cards); the old accordions-on-thirds option was taken out of Prototype options 2026-12-01. Its branches below are dead and can be deleted.
+  const ownerGridNew = () => true;
+  // Supporting documents (step 6) are a Slice 2 idea for now (decision documents-slice-2-only). Slice 1 sends the form without
+  // documents; Trulioo verifies what it can, and risk ops ask for whatever it could not, on the More info needed screens.
+  // Turning Slice 2 on brings the whole step back, which is the one-line way to bring it back for real.
+  const docsStepOn = () => ctx.slice === SLICE_2;
+  // A division other than Standard opens the prototype on the one step it changes with the sample business filled in.
   const divisionOn = () => ctx.division !== DIV_STANDARD;
+
+  // "Flow starts as" is one list that sets both where the flow starts and how the emailed link behaves (it merged "Flow starts as" and "Link opened as" on 2026-12-01).
+  const FLOW_STARTS = [
+    { label: "New Odin user", start: START_LOGIN, link: LINK_NEW },
+    { label: "Existing Odin user: new business", start: START_EXISTING, link: LINK_NEW }
+  ].concat(Object.keys(LINKS).map((k) => ({ label: LINKS[k], start: START_LOGIN, link: LINKS[k] })));
+  const flowStartNow = () => (FLOW_STARTS.filter((f) => f.start === ctx.start && f.link === ctx.link)[0] || FLOW_STARTS.filter((f) => f.link === ctx.link)[0] || FLOW_STARTS[0]);
 
   const CONTEXT_OPTIONS = {
     slice: [SLICE_1, SLICE_2],
     division: [DIV_STANDARD, DIV_CLUBREADY],
     moreInfo: [MOREINFO_CARDS, MOREINFO_SIMPLE], // SIMPLE TRIAL
-    start: [START_LOGIN, START_EXISTING],
     lookup: [LOOKUP_ON, LOOKUP_OFF],
-    idscan: [IDSCAN_OFF, IDSCAN_ON],
     region: ["United States", "Canada"],
     data: ["Empty", "Sample business"],
     link: [LINK_NEW].concat(Object.keys(LINKS).map((k) => LINKS[k]))
@@ -440,6 +448,14 @@
     { n: 6, label: "Supporting documents" },
     { n: 7, label: "Agreement and submit" }
   ];
+
+  // The steps actually shown. Step ids never change, so step 6 can come back by turning Slice 2 on; only the numbers the
+  // applicant sees shift, which is why every counter and label goes through stepNo and stepTotal (decision documents-slice-2-only).
+  const stepsShown = () => STEPS.filter((s) => s.n !== 6 || docsStepOn());
+  const stepTotal = () => stepsShown().length;
+  const stepNo = (n) => { const i = stepsShown().findIndex((s) => s.n === n); return i > -1 ? i + 1 : n; };
+  const stepAfter = (n) => { const l = stepsShown(), i = l.findIndex((s) => s.n === n); return i > -1 && i + 1 < l.length ? l[i + 1].n : n; };
+  const stepBefore = (n) => { const l = stepsShown(), i = l.findIndex((s) => s.n === n); return i > 0 ? l[i - 1].n : 0; };
 
   // Answers the merchant supplies. The prototype starts empty so the flow can be
   // walked the way a new applicant meets it; "Sample business" in the prototype
@@ -630,8 +646,8 @@
   function freshOwners() {
     return isSample()
       ? [
-          { id: 1, name: "Dana Whitfield", initials: "DW", pct: 60, role: "Owner and CEO", status: "pending", self: true },
-          { id: 2, name: "Marcus Lee", initials: "ML", pct: 30, role: "Director", status: "pending", self: false }
+          { id: 1, name: "Dana Whitfield", initials: "DW", pct: 60, role: "Owner and CEO", status: "pending", self: true, done: true },
+          { id: 2, name: "Marcus Lee", initials: "ML", pct: 30, role: "Director", status: "pending", self: false, done: true }
         ]
       : [];
   }
@@ -647,7 +663,7 @@
     const sample = isSample();
     return {
       screen: divisionOn() ? "flow" : startScreen(),
-      step: divisionOn() ? 6 : 1,
+      step: divisionOn() ? (docsStepOn() ? 6 : 3) : 1,
       // The login screen (decision login-default-start): which stage ("credentials" or "change"), the typed values, and any error.
       loginStage: "credentials",
       loginEmail: "dana@riversidepilates.example", // the username the welcome email shows, so a tester need not retype it
@@ -703,9 +719,9 @@
       openCards: {},
       revealed: {},
       owners: freshOwners(),
-      docs: {},
-      // Prototype only: when true the next file added on step 6 fails to upload (decision upload-failure-callout).
-      failNextUpload: false,
+      // The sample business comes with the Canadian bank proof already added, so a demo is not held on step 4 (decision ca-bank-proof-on-step-4).
+      docs: sample && isCa() ? { bank: { files: [{ id: 9001, name: "void-cheque.pdf" }] } } : {},
+      // Prototype only: when true the next file added fails to upload (decision upload-failure-callout).
       // What the applicant has answered on the More info needed screen, keyed by pend reason id (decision pend-reasons-as-requests).
       rfi: {},
       // The owner a person-level request is about, picked by Ops in Prototype options (0 = the applicant).
@@ -871,8 +887,8 @@
       openOwner: owners.length ? owners[0].id : state.openOwner
     });
   }
-  // Steps 1 to 6 save and move on whether or not they are complete, because the applicant may be waiting on something (decision partial-steps-allowed). Only the final submit needs every step complete.
-  const stepGaps = () => STEPS.filter((x) => x.n < 7 && Object.keys(stepErrors(x.n)).length > 0).map((x) => x.n);
+  // Every step but the last saves and moves on whether or not it is complete, because the applicant may be waiting on something (decision partial-steps-allowed). Only the final submit needs every step complete.
+  const stepGaps = () => stepsShown().filter((x) => x.n < 7 && Object.keys(stepErrors(x.n)).length > 0).map((x) => x.n);
   // Save and continue and Save & Exit do not run while a field holds a bad entry: the page scrolls to the first one instead (decision errors-only-for-bad-entries).
   // Returns true when it stopped. Missing answers never stop it.
   let pendingScroll = false;
@@ -891,19 +907,26 @@
   const BANK_KEYS = ["bankName", "bankNickname", "accountHolder", "accountType", "routing", "institution", "transit", "accountNumber"];
   const bankFormOn = () => !state.bankSaved || state.bankEditing;
   const bankLast4 = (raw) => String(raw || "").replace(/\D/g, "").slice(-4);
-  const snapshotBank = () => { const values = {}; BANK_KEYS.forEach((k) => { values[k] = state.a[k] || ""; }); return { values }; };
+  // The proof of account is part of the saved account in Canada, not a separate upload (decision ca-bank-proof-in-bank-card).
+  const snapshotBank = () => { const values = {}; BANK_KEYS.forEach((k) => { values[k] = state.a[k] || ""; }); return { values, proof: (state.docs.bank && state.docs.bank.files) || [] }; };
   // Re-enter details clears every bank answer, because a saved account cannot be changed in part. The old account stays saved until a new one is.
   function reenterBank() {
     const a = Object.assign({}, state.a);
     const touched = Object.assign({}, state.touched);
     BANK_KEYS.forEach((k) => { a[k] = ""; delete touched[k]; });
-    setState({ bankEditing: true, a, touched, tried: Object.assign({}, state.tried, { 4: false }), revealed: Object.assign({}, state.revealed, { accountNumber: false }) });
+    // A saved account cannot be changed in part, so the proof goes with the numbers (decision ca-bank-proof-in-bank-card).
+    const docs = Object.assign({}, state.docs); delete docs.bank;
+    setState({ bankEditing: true, a, docs, touched, tried: Object.assign({}, state.tried, { 4: false }), revealed: Object.assign({}, state.revealed, { accountNumber: false }) });
   }
   function cancelBankEdit() {
     const a = Object.assign({}, state.a, state.bankSaved ? state.bankSaved.values : {});
     const touched = Object.assign({}, state.touched);
     BANK_KEYS.forEach((k) => { delete touched[k]; });
-    setState({ bankEditing: false, a, touched, tried: Object.assign({}, state.tried, { 4: false }) });
+    // Keep my saved account puts its proof back too (decision ca-bank-proof-in-bank-card).
+    // Fall back to whatever is on the step if the snapshot has no proof, so Keep my saved account can never throw a file away.
+    const kept = (state.bankSaved && state.bankSaved.proof && state.bankSaved.proof.length) ? state.bankSaved.proof : ((state.docs.bank && state.docs.bank.files) || []);
+    const docs = Object.assign({}, state.docs, { bank: { files: kept } });
+    setState({ bankEditing: false, a, docs, touched, tried: Object.assign({}, state.tried, { 4: false }) });
   }
   const next = () => {
     if (state.step < 7 && blockedByProblems()) return;
@@ -913,7 +936,7 @@
       showToast("Bank account saved");
       return;
     }
-    if (state.step < 7) { setState({ step: state.step + 1 }); return; }
+    if (state.step < 7) { setState({ step: stepAfter(state.step) }); return; }
     if (stepGaps().length) return;
     attempt(() => setState({ screen: "submitted", submittedAt: stampDate() + ", " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }) }));
   };
@@ -926,7 +949,7 @@
     }
     setState({ step: 7, editing: false });
   };
-  const back = () => (state.step <= 1 ? setState({ screen: "bizType" }) : setState({ step: state.step - 1 }));
+  const back = () => (state.step <= 1 ? setState({ screen: "bizType" }) : setState({ step: stepBefore(state.step) }));
 
   // Legal structure choices (decision company-structure-nine-types). Each maps to one ODIN ownership type; sole proprietor, tax-exempt and government come from the card and the pills.
   const NONPROFIT_TYPES = ["Tax-exempt", "Government body"];
@@ -949,7 +972,10 @@
       screen: "bizType",
       bizType: t,
       // Only a sole proprietor starts with a person listed (themselves). Everyone else adds the owners, since the applicant is often not one.
-      owners: t === "individual" ? [{ id: 1, name: "You", initials: "?", pct: 100, role: "Owner", status: "pending", self: true }] : state.owners.map((o) => (t === "non-profit" && o.me && o.added ? Object.assign({}, o, { role: "Director", pct: 10 }) : o)),
+      // A sole proprietor is the only person listed. Everyone else now opens step 2 on their own form too (decision owner-form-open-by-default), rather than an empty list with an Add myself button.
+      owners: t === "individual"
+        ? [{ id: 1, name: "You", initials: "?", pct: 100, role: "Owner", status: "pending", self: true }]
+        : (!ownerGridNew() || state.owners.some((o) => o.self) ? state.owners.map((o) => (t === "non-profit" && o.me && o.added ? Object.assign({}, o, { role: "Director", pct: 10 }) : o)) : state.owners.concat([selfOwner(state.owners)])),
       a: Object.assign({}, state.a, t === "individual" ? { structure: "Sole proprietor" } : t === "non-profit" ? { structure: "" } : {})
     });
   }
@@ -1043,7 +1069,8 @@
     openCards: Object.assign({}, s.openCards, { [key]: !(s.openCards[key] === undefined ? dflt : s.openCards[key]) })
   }));
   // A document row holds a list of files, and any number can be added (decision document-add-file-grid). A row counts as done once one file has finished uploading.
-  const doc = (key) => { const d = state.docs[key]; const files = d && d.files ? d.files : []; const ready = files.filter((f) => !f.busy && !f.failed); return { files: files, state: ready.length ? "done" : files.some((f) => f.busy) ? "uploading" : files.length ? "failed" : "idle", file: ready.length ? ready[0].name : "" }; };
+  // With the Error states option on, every drop zone also shows a failed upload, so that state can be seen without making an upload fail.
+  const doc = (key) => { const d = state.docs[key]; let files = d && d.files ? d.files : []; if (ctx.showErrors && state.screen === "flow" && !files.some((f) => f.failed)) files = files.concat([{ name: "example-file.pdf", busy: false, failed: true }]); const ready = files.filter((f) => !f.busy && !f.failed); return { files: files, state: ready.length ? "done" : files.some((f) => f.busy) ? "uploading" : files.length ? "failed" : "idle", file: ready.length ? ready[0].name : "" }; };
   const setDocFiles = (key, fn) => setState((s) => ({ docs: Object.assign({}, s.docs, { [key]: { files: fn((s.docs[key] && s.docs[key].files) || []) } }) }));
   // Simulated upload: no file picker opens and no file is read. The file shows as uploading for a moment, then as uploaded.
   function upload(key, file) {
@@ -1051,9 +1078,7 @@
     const have = doc(key).files.filter((f) => !f.failed).map((f) => f.name);
     let i = 1, name = file;
     while (have.indexOf(name) > -1) { i++; name = file.replace(/(\.[a-z0-9]+)?$/i, "-" + i + "$1"); }
-    // With the Prototype options box ticked, this one upload fails once and the box clears itself.
-    const fail = state.failNextUpload === true;
-    if (fail) setState({ failNextUpload: false });
+    const fail = false; // failed uploads are shown by the Error states option, not made to happen
     setDocFiles(key, (fs) => fs.filter((f) => !f.failed).concat([{ name: name, busy: true }]));
     setTimeout(() => setDocFiles(key, (fs) => fs.map((f) => (f.name === name ? { name: name, busy: false, failed: fail } : f))), 1400);
   }
@@ -1240,11 +1265,14 @@
       else if (!owners.length) { if (!problemsOnly) errs.owners = "Add the " + (isNonprofit() ? "people who run the organization" : "owners") + " to finish this step."; }
       else if (!isCompany()) { /* ownership percentages only apply to companies */ }
       else if (total > 100) errs.ownership = "Ownership comes to more than 100%. Check each owner's percentage.";
+      // Before the business type is chosen nobody is listed, but the applicant's own form is coming (owner-form-open-by-default).
+      // The estimate counts it, so the time left does not jump the moment the type is picked. Units only: no errors for a person who is not there yet.
+      if (tally && ownerGridNew() && !state.owners.some((o) => o.self)) ownerFields(selfOwner([])).forEach((f) => { if (f.required) unit(true, false); });
     }
-    if (step === 6 || step === 7) {
-      // An invited owner is not asked for at step 2 (the applicant can carry on), but their details and ID are needed before step 6 and 7 can pass (decision invite-no-exemption).
+    if ((step === 6 && docsStepOn()) || step === 7) {
+      // An invited owner is not asked for at step 2 (the applicant can carry on), but their details and ID are needed before the documents step and the last step can pass (decision invite-no-exemption).
       state.owners.forEach((o) => { if (o.status === "invited") ownerFields(o).forEach(add); });
-      docListFor(owners, isCa()).forEach((d) => {
+      if (docsStepOn()) docListFor(owners, isCa()).forEach((d) => {
         unit(!d.skip && d.requirement === "Required", doc(d.key).state === "done");
         if (!problemsOnly && !d.skip && d.requirement === "Required" && doc(d.key).state !== "done") errs["doc_" + d.key] = "Add this file to finish this step.";
       });
@@ -1253,6 +1281,12 @@
     if (step === 7) {
       unit(true, signedConfirmed());
       if (!signedConfirmed() && !problemsOnly) errs.sign = "Sign the agreement to submit your application.";
+    }
+    // Canada asks for proof of the payout account on the step itself, and it is the one document that is required (decision ca-bank-proof-on-step-4).
+    if (step === 4 && bankProofDoc()) {
+      const bp = bankProofDoc();
+      unit(true, doc(bp.key).state === "done");
+      if (!problemsOnly && doc(bp.key).state !== "done") errs["doc_" + bp.key] = "Add proof of your bank account to finish this step.";
     }
     // A saved payout account counts every one of its answers as in (decision bank-saved-as-account).
     if (step === 4 && !bankFormOn() && tally) { const n = isCa() ? 7 : 6; tally.total += n; tally.done += n; }
@@ -1270,16 +1304,21 @@
   }
 
   // The same tally as stepPct, as counts: how many answers the step needs and how many are in. A step with no problems reports every answer as done (decision summary-counts-only).
-  // Time left (decision minutes-left-per-field): 15 seconds for every answer still needed across all seven steps, and the figure only moves once another 6 answers are in, so it does not flicker on every keystroke.
-  const SECONDS_PER_ANSWER = 15, ANSWERS_PER_TICK = 4;
-  function minutesLeft() {
-    let total = 0, done = 0;
-    for (let n = 1; n <= 7; n++) { const c = stepCount(n); total += c.total; done += c.done; }
-    const shown = Math.max(0, total - Math.floor(done / ANSWERS_PER_TICK) * ANSWERS_PER_TICK);
-    return Math.max(1, Math.ceil((shown * SECONDS_PER_ANSWER) / 60));
+  // Time left (decision minutes-left-is-the-sum-of-the-steps): one figure, worked out one way. A step is worth 15 seconds for
+  // every answer it is still missing, at least a minute while anything is missing and nothing once it is complete. The headline
+  // is the sum of those, so it always equals the minutes shown beside the unfinished steps in the list. There is no smoothing:
+  // the number is what is actually left, which is what Ryan asked for, and it can move on a single answer.
+  const SECONDS_PER_ANSWER = 15;
+  function stepMinutesLeft(n) {
+    const c = stepCount(n);
+    const left = Math.max(0, c.total - c.done);
+    return left ? Math.max(1, Math.round((left * SECONDS_PER_ANSWER) / 60)) : 0;
   }
-  // Minutes for a step in the list (decision time-per-field-step-list): 15 seconds for every field the step holds, at least 1 minute.
-  const stepMinutes = (n) => Math.max(1, Math.round((stepCount(n).total * SECONDS_PER_ANSWER) / 60)) + " min";
+  function minutesLeft() {
+    return stepsShown().reduce((x, st) => x + stepMinutesLeft(st.n), 0);
+  }
+  // Minutes beside a step in the list (decision time-per-field-step-list): the same figure, for that step alone.
+  const stepMinutes = (n) => Math.max(1, stepMinutesLeft(n)) + " min";
   function stepCount(step) {
     const tally = { total: 0, done: 0 };
     const complete = !Object.keys(stepErrors(step, false, tally)).length;
@@ -1412,10 +1451,20 @@
       toggle: () => toggleCard(key, !!o.openByDefault),
       assurance: open ? (o.assurance || "") : "",
       foot: o.foot || null,
+      // A card can render its own fields (a function, so it runs after ERR is filled). Owner sub-cards use this for the owner grid.
+      body: o.body || null,
       onRemove: o.onRemove || null,
       pinId: o.pinId || ""
     };
   }
+
+  // How far along a person is: the required answers that are in and valid, out of all they need. Optional boxes are not counted.
+  // The same count the owner sections used to show (decision section-status-chip), now shown once on a closed person.
+  function ownerProgress(o) {
+    const need = ownerFields(o).filter((f) => f.required);
+    return { need: need.length, have: need.filter((f) => !fieldError(f)).length };
+  }
+  const ownerDone = (o) => { const p = ownerProgress(o); return p.have === p.need; };
 
   function ownerFields(o) {
     return ownerFieldList(o).filter(Boolean);
@@ -1430,9 +1479,9 @@
     return [
       sub("id", "Details from the ID"),
       // First and last name are required, the middle name is not (decision owner-name-three-fields). Together they are the name on the ID.
-      f("first", "First name", "text", { placeholder: "As printed on their ID" }),
+      f("first", "First name", "text", { placeholder: o && o.self ? "As printed on your ID" : "As printed on their ID" }),
       f("middle", "Middle name", "text", { optional: true }),
-      f("last", "Last name", "text", { placeholder: "As printed on their ID" }),
+      f("last", "Last name", "text", { placeholder: o && o.self ? "As printed on your ID" : "As printed on their ID" }),
       f("dob", "Date of birth", "mono", { placeholder: datePh() }),
       f("nationality", "Nationality", "select", { placeholder: "Choose a country", options: allCountries() }),
       f("home", "Home address", "address", { span: true, placeholder: addressPh() }),
@@ -1523,7 +1572,7 @@
           fld("sigSame", "Will you be signing it yourself?", "yn", { span: true }),
           a.sigSame === "no" ? fld("sigName", "Authorized signatory full legal name", "text", { span: true, conditional: true, placeholder: "As printed on their ID" }) : null,
           a.sigSame === "no" ? fld("sigTitle", "Title", "text", { conditional: true, placeholder: "For example, Director" }) : null
-        ], { assurance: "You'll sign at step 7, and nothing's binding until you type your name there." })
+        ], { assurance: "You'll sign at step " + stepNo(7) + ", and nothing's binding until you type your name there." })
       ];
     }
     if (step === 3) {
@@ -1587,8 +1636,11 @@
       return [
         card("s4-manual", "Payout account", "", bankFields("", true), {
           pinId: "bank-no-debit",
-          // The orange notice lives inside the card, below the fields, where the grey lock note used to be (decision bank-notice-inside-card).
-          foot: bankNoticeView()
+          // The payout account and the proof of it are one thing, so the drop zone sits inside the card with the fields and
+          // Save and continue saves both together (decision ca-bank-proof-in-bank-card). The orange notice is last, under the
+          // drop zone, where the grey lock note used to be (decision bank-notice-inside-card).
+          // foot is a function so it renders after ERR is filled, which the proof's error message needs.
+          foot: () => html`${bankProofDoc() ? docFieldView(bankProofDoc()) : ""}${bankNoticeView()}`
         })
       ];
     }
@@ -1615,14 +1667,22 @@
   function whyFor(step, ca) {
     return {
       1: { t: "Why are we asking?", b: "We need to see that the " + orgWord() + " really exists and that its name, number and address all line up. Type these details as they appear on your registration.", p: ["We use these to confirm the " + orgWord() + " exists", "Typing them as they appear on your registration avoids questions later"] },
-      2: { t: "Why are we asking?", b: isNonprofit() ? "Anti-money-laundering rules mean the people who run an organization, such as directors or trustees, have to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, so please add yourself." : "Anti-money-laundering rules mean anyone controlling 25% or more of a business has to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, so please add yourself, even if you own less than 25%.", p: [(isNonprofit() ? "" : (ca ? "SIN" : "SSN") + " and ") + "ID numbers go straight to Trulioo, our verification partner", "Never stored on Xplor systems, never visible to Xplor staff", "Owners can fill in their own part by link, so you're never blocked"] },
+      2: { t: "Why are we asking?", b: isNonprofit() ? "Anti-money-laundering rules mean the people who run an organization, such as directors or trustees, have to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first." : "Anti-money-laundering rules mean anyone controlling 25% or more of a business has to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first, even if you own less than 25%.", p: [(isNonprofit() ? "" : (ca ? "SIN" : "SSN") + " and ") + "ID numbers go straight to Trulioo, our verification partner", "Never stored on Xplor systems, never visible to Xplor staff", "Owners can fill in their own part by link, so you're never blocked"] },
       3: { t: "Why are we asking?", b: "This isn't a credit check. Your answers help us see what a normal day looks like for you.", p: ["Best guesses are expected, and nothing here is a commitment", "Telling us the history now is faster than us finding it later", "None of it changes the rate you pay"] },
-      4: { t: "Why are we asking?", b: ca ? "This is the account your payouts are paid into. We ask for proof of it in step 6, then check it after you submit." : "This is the account your payouts are paid into. Trulioo, our verification partner, checks it after you submit, so your payouts go where they should.", p: ["We may take fees, chargebacks and refunds from it", "You can change this account later", "Extra accounts are optional and can be added after approval"] },
+      4: { t: "Why are we asking?", b: ca ? "This is the account your payouts are paid into. A Canadian bank account can't be checked automatically, so we ask for proof of it here and a person checks it after you submit." : "This is the account your payouts are paid into. Trulioo, our verification partner, checks it after you submit, so your payouts go where they should.", p: ["We may take fees, chargebacks and refunds from it", "You can change this account later", "Extra accounts are optional and can be added after approval"] },
       5: { t: "Why are we asking?", b: "Card networks and regulators require these exact questions on every application. If you answer yes to any of them, a person reviews your application.", p: ["Consents shown here are not credit checks", "None of this affects your personal credit score", "You can explain anything in your own words"] },
       6: { t: "Why are we asking?", b: "Documents are one way Trulioo, our verification partner, can confirm the details you've given. They're optional, so you can submit without them.", p: ["Stored encrypted", "Shared only with your verification partner", "Swap out or delete any file before you submit"] },
       7: { t: "What gets sent", b: "One package: your " + orgWord() + " record, the identity and sanctions checks we've already run, " + (isNonprofit() ? "who runs the organization" : "ownership") + ", bank verification, your declarations and the signed agreement.", p: ["Anything missing comes back as one clear request", "A signed copy of the agreement is emailed to you"] }
     }[step];
   }
+
+  // Canada only: a Canadian bank account cannot be verified the way a US one is, so evidence of the account is asked for on the
+  // payout step itself and is the one required document (decision ca-bank-proof-on-step-4). Wording is a draft, not approved copy.
+  const bankProofDoc = () => !isCa() ? null : {
+    key: "bank", title: "Proof of your bank account", requirement: "Required", pinId: "ca-bank-proof-on-step-4",
+    hint: "Any one of these: a void cheque with your " + orgWord() + " name and account details printed on it, a letter from your bank, or a recent bank statement.",
+    file: "void-cheque.pdf"
+  };
 
   function docListFor(owners, ca, idOnly) {
     const a = state.a;
@@ -1633,14 +1693,15 @@
       file: "id-" + o.id + "-license.jpg",
     }));
     if (idOnly) return idRows;
-    // An invited owner's ID row stays: they or the applicant can add it, and step 6 and 7 wait for it (decision invite-no-exemption).
+    // An invited owner's ID row stays: they or the applicant can add it, and the documents step and the last step wait for it (decision invite-no-exemption).
     const list = idRows.slice();
     // The EIN letter (US) and the CRA business number confirmation (Canada) are no longer asked for: Trulioo validates the number (decision ein-bn-document-removed).
     // Every document is optional (decision documents-optional), so the ones that were dropped as unnecessary are back: the EIN letter (US) and the CRA business number confirmation (Canada), plus the bank proof in both regions. Wording is a draft, not approved copy.
     if (ca) list.push({ key: "bn", title: "Business number confirmation", requirement: "Optional", hint: "Any one of these: a CRA business registration confirmation, an RC145 letter, a Filing and Balance Confirmation letter from CRA My Business Account, or articles of incorporation that show your business number.", file: "cra-bn-confirmation.pdf" });
     if (!ca) list.push({ key: "ein", title: "EIN confirmation letter", requirement: "Optional", hint: "Your IRS letter that shows your EIN, such as a CP-575 or a 147C.", file: "ein-letter.pdf" });
     if (!ca) list.push({ key: "w9", title: "W-9 tax certification", requirement: "Optional", hint: "Upload your signed Form W-9.", file: "w9-uploaded.pdf" });
-    list.push({ key: "bank", title: "Bank account verification", requirement: "Optional", hint: "Any one of these: a void " + (ca ? "cheque" : "check") + " with your " + orgWord() + " name and account details printed on it, a letter from your bank, or a recent bank statement.", file: ca ? "void-cheque.pdf" : "void-check.pdf" });
+    // Canada asks for the bank proof on step 4, where it is required, so it is not asked for again here (decision ca-bank-proof-on-step-4).
+    if (!ca) list.push({ key: "bank", title: "Bank account verification", requirement: "Optional", hint: "Any one of these: a void check with your " + orgWord() + " name and account details printed on it, a letter from your bank, or a recent bank statement.", file: "void-check.pdf" });
     if (a.prior === "yes") list.push({ key: "stmt", title: "Last 3 months of processing statements", requirement: "Optional", hint: "Because you've processed cards before, you can add your last 3 months of processing statements from " + (a.priorName || "your prior processor") + ". They help us judge risk.", file: "prior-processor-statement.pdf" });
     // Division rows (decision clubready-lease-by-division; Club Essentials and its financial history row were removed, see club-essentials-financial-history). Wording is a draft, not approved copy.
     if (ctx.division === DIV_CLUBREADY && !isNonprofit()) list.push({ key: "lease", division: DIV_CLUBREADY, title: "Signed lease, business " + licWord() + " or utility bill", requirement: "Optional", hint: "Your club's signed lease. If you don't have one yet, a business " + licWord() + " or a utility bill in the " + orgWord() + " name works.", file: "club-lease.pdf" });
@@ -1658,11 +1719,11 @@
       const isStatus = ["submitted", "rfi", "approved"].indexOf(st.screen) > -1;
     const cur = STEPS[st.step - 1];
     const progStep = st.editing ? 7 : st.step;
-    // The bar is the average of the seven steps' own percentages; a step not yet opened counts as nothing (decision step-percent-done).
-    const pct = isStatus ? 100 : Math.round([1, 2, 3, 4, 5, 6, 7].reduce((x, n) => x + (n <= Math.max(st.maxStep, st.step) ? stepPct(n) : 0), 0) / 7);
+    // The bar is the average of the shown steps' own percentages; a step not yet opened counts as nothing (decision step-percent-done).
+    const pct = isStatus ? 100 : Math.round(stepsShown().reduce((x, s) => x + (s.n <= Math.max(st.maxStep, st.step) ? stepPct(s.n) : 0), 0) / stepTotal());
     const owners = st.owners.map((o) => Object.assign({}, o, ownerInfo(o)));
     const ownedPct = owners.reduce((x, o) => x + o.pct, 0);
-    // Nobody is owed after submit: step 6 and 7 do not pass until every owner's details and ID are in, including invited owners (decision invite-no-exemption).
+    // Nobody is owed after submit: the documents step and the last step do not pass until every owner's details and ID are in, including invited owners (decision invite-no-exemption).
     const invitedLeft = [];
     const settled = owners.length - invitedLeft.length;
     // One owner and nobody being chased: the applicant's own ID, or the only person they listed, is the only one to check.
@@ -1676,6 +1737,8 @@
     // A field left empty shows nothing: required answers are only enforced at the final submit. A bad entry shows once the field is left or a save is attempted.
     // On the last step an attempt shows everything still needed.
     const badOnes = errStep ? stepErrors(errStep, true) : {};
+    // Error states option: every error this page can show, shown at once, so a designer can see them all.
+    if (ctx.showErrors) Object.assign(ERR, allErrs);
     Object.keys(allErrs).forEach((k) => { if ((st.tried[errStep] && (errStep === 7 || badOnes[k])) || (st.touched[k] && badOnes[k])) ERR[k] = allErrs[k]; });
     // Steps 1 to 6 continue whether or not they are complete (decision partial-steps-allowed); only the final submit waits for every answer. The reasons
     // are shown on the fields themselves, as each is left (see touched), not on the button. Only bad entries are; missing answers are not.
@@ -1685,6 +1748,7 @@
     cards.forEach((c) => c.fields.forEach((f) => { labelOf[f.id] = f.label; }));
     if (errStep === 2) st.owners.forEach((o) => { const n = String(ownerInfo(o).name || "").trim(); ownerFields(o).forEach((f) => { labelOf[f.id] = (n && n !== "New owner" ? n : "Owner") + ": " + f.label; }); });
     docList.forEach((d) => { labelOf["doc_" + d.key] = "File: " + d.title; });
+    if (bankProofDoc()) labelOf["doc_" + bankProofDoc().key] = "File: " + bankProofDoc().title;
     const missing = [];
     Object.keys(allErrs).forEach((k) => {
       let m = labelOf[k] || allErrs[k];
@@ -1696,7 +1760,7 @@
     });
     // On the final step, earlier steps left partly done hold the submit back and are named in the hover note.
     const gaps = isFlow && st.step === 7 ? stepGaps() : [];
-    gaps.slice().reverse().forEach((n) => missing.unshift("Step " + n + ", " + stepName(STEPS[n - 1]) + ", is only partly done"));
+    gaps.slice().reverse().forEach((n) => missing.unshift("Step " + stepNo(n) + ", " + stepName(STEPS[n - 1]) + ", is only partly done"));
     // Step 4 is the one step that holds Save and continue back until every field is in, because the back end only stores a complete bank account (decision bank-saved-as-account).
     const canNext = !isFlow ? stepComplete : (st.step === 7 ? stepComplete && gaps.length === 0 : st.step === 4 ? stepComplete : true);
     // The signatory follows the step 2 answer unless edited on step 7.
@@ -1708,7 +1772,7 @@
     const signedNow = !!signatoryName.trim() && signedConfirmed();
 
     return {
-      ca, isWelcome, isBizType, isFlow, isStatus, cur, pct, owners, cards, docList,
+      ca, isWelcome, isBizType, isFlow, isStatus, cur, pct, owners, cards, docList, bankProof: bankProofDoc(),
       isInvitee: st.screen === "invitee",
       inviteDocs: docListFor(owners, ca, true).filter((d) => d.key === "id_" + st.inviteOwner),
       invitedOwners: invitedLeft,
@@ -1716,10 +1780,13 @@
       signatoryName, signatoryTitle,
       needRegistration: (ca ? "Your CRA business number, plus the legal name, registered address and registration date as they appear on your registration." : "Your EIN, plus the legal name, registered address and incorporation details as they appear on your registration.") + " You'll also choose your merchant category from a short list.",
       needIds: "You, as the person filling out this application, and owners with 25% or more (or directors and trustees, for a non-profit)" + (invitesOn() ? " and whoever signs" : "") + ": their title, " + (ca ? "a driver's licence or passport and a SIN. For a non-profit or government body, we need each person's title, address and a driver's licence or passport." : "a driver's license or passport and an SSN. For a non-profit or government body, we need each person's title, address and a driver's license or passport.") + (invitesOn() ? " If it's easier, they can fill in their own details." : " You fill this in for everyone, so have it all ready."),
-      needBank: ca ? "Your institution, transit and account numbers. You can also add a photo ID for each owner and proof of your bank account, but you don't have to." : "Your routing and account numbers. You can also add a photo ID for each owner and a signed W-9, but you don't have to.",
-      shellRailNote: isStatus ? "Submitted to our verification partner" : "Step " + progStep + " of 7 · about " + minutesLeft() + " min left",
-      remainingLabel: "About " + minutesLeft() + (minutesLeft() === 1 ? " minute" : " minutes") + " left",
-      stepCounter: "Step " + st.step + " of 7",
+      needBank: docsStepOn()
+        ? (ca ? "Your institution, transit and account numbers, plus proof of the account: a void cheque, a letter from your bank or a recent bank statement. You can also add a photo ID for each owner, but you don't have to." : "Your routing and account numbers. You can also add a photo ID for each owner and a signed W-9, but you don't have to.")
+        : (ca ? "Your institution, transit and account numbers, plus proof of the account: a void cheque, a letter from your bank or a recent bank statement." : "Your routing and account numbers."),
+      needBankTitle: docsStepOn() ? "Your bank account and your documents" : ca ? "Your bank account and proof of it" : "Your bank account",
+      shellRailNote: isStatus ? "Submitted to our verification partner" : "Step " + stepNo(progStep) + " of " + stepTotal() + (minutesLeft() ? " · about " + minutesLeft() + " min left" : ""),
+      remainingLabel: minutesLeft() ? "About " + minutesLeft() + (minutesLeft() === 1 ? " minute" : " minutes") + " left" : "Nothing left to answer",
+      stepCounter: "Step " + stepNo(st.step) + " of " + stepTotal(),
       stepTitle: {
         1: isNonprofit() ? "Tell us about your organization" : "Tell us about your business", 2: isSole() ? "Tell us about you" : isNonprofit() ? "Who runs the organization?" : "Who owns the business?",
         3: "How you'll take payments", 4: "Where should we send your money?",
@@ -1728,9 +1795,9 @@
       }[st.step],
       stepSubtitle: {
         1: "",
-        2: (isSole() ? "As a sole proprietor you're the only owner, so this is just you. We need these details to check who you are." : isNonprofit() ? "Add yourself first, because you're filling out this application. Then add the other people who run the organization, such as directors or trustees" + (invitesOn() ? ". You can also send them a link to fill in their own details." : ".") : "Add yourself first, because you're filling out this application, even if you own less than 25%. Then add everyone else who owns 25% or more" + (invitesOn() ? ". You can also send them a link to fill in their own details." : ".")),
+        2: (isSole() ? "As a sole proprietor you're the only owner, so this is just you. We need these details to check who you are." : isNonprofit() ? "Start with your own details, because you're filling out this application. Then add the other people who run the organization, such as directors or trustees" + (invitesOn() ? ". You can also send them a link to fill in their own details." : ".") : "Start with your own details, because you're filling out this application, even if you own less than 25%. Then add everyone else who owns 25% or more" + (invitesOn() ? ". You can also send them a link to fill in their own details." : ".")),
         3: "A few questions about your sales. Rough estimates are absolutely fine, and nothing here changes your rate.",
-        4: st.bankSaved && !st.bankEditing ? "This is the account your payouts go to. Once you're approved, you can add more accounts." : "Add the account your payouts should go to. We need every detail before we can save it. Once you're approved, you can add more accounts.",
+        4: st.bankSaved && !st.bankEditing ? "This is the account your payouts go to. Once you're approved, you can add more accounts." : "Add the account your payouts should go to. We need every detail before we can save it" + (ca ? ", and proof of the account before you can continue" : "") + ". Once you're approved, you can add more accounts.",
         5: "Every application includes these. If you answer yes to any of them, a person reviews your application.",
         6: "Adding these files is optional, and you can submit without them. If we need any of them, we'll ask.",
         7: "Check everything you've told us. When you sign, we send everything at once."
@@ -1739,7 +1806,7 @@
       canNext: canNext,
       missing: missing,
       // Review and sign waits until every earlier step is complete, so nobody signs off an incomplete application (decision docusign-sign-needs-complete-application).
-      signHold: gaps.map((n) => "Step " + n + ", " + stepName(STEPS[n - 1]) + ", is only partly done"),
+      signHold: gaps.map((n) => "Step " + stepNo(n) + ", " + stepName(STEPS[n - 1]) + ", is only partly done"),
       nextLabel: st.step === 7 ? "Submit for verification" : "Save and continue",
       submitNote: "We send one complete package to Trulioo, our verification partner, when you submit.",
       saveProgressNote: isWelcome ? "You haven't started yet, so there's nothing to lose." : "Last saved on step " + st.step + ", a moment ago.",
@@ -1750,7 +1817,7 @@
         ? "The shares come to more than 100%. Have another look at each owner's percentage."
         : ownedPct > 75
           ? "Everyone who owns 25% or more is listed. Anyone else owns less than 25%, so we don't need them."
-          : "Add yourself, then everyone else who owns 25% or more.",
+          : "Fill in your own details, then add everyone else who owns 25% or more.",
       ownersIdLabel: solo ? (owners[0].self ? "Your own ID is the only one to check" : "The only ID is in and being checked") : settled === owners.length ? "Every ID is in and being checked" : settled + " of " + owners.length + " IDs in",
       // The status screens name the owners actually entered, never the sample people.
       payoutAccountLabel: st.bankSaved ? st.bankSaved.values.bankNickname + " •••• " + bankLast4(st.bankSaved.values.accountNumber) : a.bankName ? a.bankName + " •••• " + (bankLast4(a.accountNumber) || "4417") : "Not set",
@@ -1764,8 +1831,8 @@
         { label: "How you take payments", step: 3 },
         { label: "Payout account", step: 4 },
         { label: "Compliance declarations", step: 5 },
-        { label: "Supporting documents", step: 6 }
-      ].map((r) => {
+        docsStepOn() ? { label: "Supporting documents", step: 6 } : null
+      ].filter(Boolean).map((r) => {
         const c = stepCount(r.step);
         return { label: r.label, step: r.step, value: c.done + " of " + c.total + " done", partial: !c.complete, pct: stepPct(r.step) };
       })
@@ -2199,7 +2266,7 @@
             <div class="notes-item-title">${it.d.t}</div>
             <p class="notes-item-body">${it.d.b}</p>
             ${it.d.tradeoff && html`<p class="notes-item-trade"><b>Trade-off</b> ${it.d.tradeoff}</p>`}
-            <div class="notes-item-meta"><span class="chip">${it.d.area}</span>${it.d.slice && html`<span class="chip chip--secure">${it.d.slice === "2" ? "Slice 2 only" : "Slice 1 only"}</span>`}<span>Decided by ${it.d.by} · ${it.d.when}</span></div>
+            <div class="notes-item-meta"><span class="chip">${it.d.area}</span>${it.d.slice && html`<span class="chip chip--secure">${it.d.slice === "2" ? "Phase 2 only" : "Phase 1 only"}</span>`}<span>Decided by ${it.d.by} · ${it.d.when}</span></div>
           </div>
         </div>`)}
       </section>`)}
@@ -2212,7 +2279,9 @@
   function bankNoticeView() {
     if (!bankFormOn()) return "";
     const editing = state.bankEditing;
-    return html`<div class="callout callout--warning callout--card bank-notice" data-key="bank-notice" role="note">${icon("alert", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${editing ? "Enter your bank details again" : "Fill in every field to continue"}</strong><span>${editing ? "Your saved account stays as it is until you save a new one. Fill in every field to replace it." : "We can only save your bank account once all of its details are in. When every field is filled, Save and continue saves the account for you."}</span></div>${editing && html`<div class="callout-actions"><button type="button" class="btn btn-outline btn-small" data-click="${on(cancelBankEdit)}">Keep my saved account</button></div>`}</div></div>`;
+    // Canada cannot continue on a filled form alone: the proof of the account is required too (decision ca-bank-proof-on-step-4). Claude's wording, to check.
+    const andProof = bankProofDoc() ? " Proof of the account counts as one of them, and is saved with it." : "";
+    return html`<div class="callout callout--warning callout--card bank-notice" data-key="bank-notice" role="note">${icon("alert", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${editing ? "Enter your bank details again" : bankProofDoc() ? "Fill in every field and add the proof to continue" : "Fill in every field to continue"}</strong><span>${editing ? "Your saved account stays as it is until you save a new one. Fill in every field to replace it." + andProof : "We can only save your bank account once all of its details are in. When every field is filled, Save and continue saves the account for you." + andProof}</span></div>${editing && html`<div class="callout-actions"><button type="button" class="btn btn-outline btn-small" data-click="${on(cancelBankEdit)}">Keep my saved account</button></div>`}</div></div>`;
   }
   // The saved account: the nickname and the last four digits of the account number, and nothing else, because every other bank detail is encrypted once saved (decision bank-numbers-masked).
   function bankSavedView() {
@@ -2227,7 +2296,7 @@
     <span class="icon-tile" aria-hidden="true">${icon("building", 18)}</span>
     <div class="bank-acct-text">
       <div class="bank-acct-name">${b.bankNickname}</div>
-      <div class="bank-acct-meta">•••• ${bankLast4(b.accountNumber)}</div>
+      <div class="bank-acct-meta">•••• ${bankLast4(b.accountNumber)}${(b.proof || []).filter((f) => !f.failed).map((f) => html` · ${f.name}`)}</div>
     </div>
     <button type="button" class="btn btn-outline btn-sm" aria-label="Re-enter the details of your ${b.bankNickname} account" data-click="${on(reenterBank)}">Re-enter details</button>
   </div>
@@ -2248,9 +2317,9 @@
     ${c.onRemove && html`<button type="button" class="btn btn-xs person-toggle" aria-label="Remove ${c.title}" data-click="${on(c.onRemove)}">${icon("trash", 14)}Remove</button>`}
     ${c.collapsible && html`<button type="button" class="btn btn-collapse btn-xs" aria-expanded="${String(c.isOpen)}" data-click="${on(c.toggle)}">${c.toggleLabel}${icon("chev-d", 14)}</button>`}
   </div>
-  ${c.isOpen && html`<div class="fields">${c.fields.map(fieldView)}</div>`}
+  ${c.isOpen && (c.body ? c.body() : html`<div class="fields">${c.fields.map(fieldView)}</div>`)}
   ${c.assurance && callout(c.assurance, "callout--card")}
-  ${c.foot}
+  ${typeof c.foot === "function" ? c.foot() : c.foot}
 </section>`;
   }
 
@@ -2262,14 +2331,14 @@
     return html`<div class="welcome" data-key="welcome">
   <div class="welcome-inner">
     <div class="welcome-title-row"><h1 class="welcome-title">Let's get you set up to take payments${pin("step-count-7")}</h1><span class="tag tag--green">${icon("bolt", 13)}Faster approval</span></div>
-    <p class="welcome-lede">We'll walk you through seven steps. It takes about ${minutesLeft()} ${minutesLeft() === 1 ? "minute" : "minutes"}, and you can stop and pick up right where you left off.${pin("welcome-length")} ${infoNote}</p>
+    <p class="welcome-lede">We'll walk you through ${NUMBER_WORDS[stepTotal()].toLowerCase()} steps. It takes about ${minutesLeft()} ${minutesLeft() === 1 ? "minute" : "minutes"}, and you can stop and pick up right where you left off.${pin("welcome-length")} ${infoNote}</p>
     <div class="need-bar">
       <h2 class="need-head">What you'll need</h2>
     </div>
     <div class="need-list">
       ${need("building", "Your registration and tax numbers", v.needRegistration)}
       ${need("users", "Details of the people who own your organization", v.needIds)}
-      ${need("card", "Your bank account and your documents", v.needBank)}
+      ${need("card", v.needBankTitle, v.needBank)}
       ${need("chart", "A rough idea of your card sales", "Your monthly total, your average payment, and whether you sell in person, online or both. A rough guess is fine.")}
     </div>
     <div class="actions">
@@ -2445,21 +2514,23 @@
     // A step the applicant has already moved past keeps its percentage ring when they come back to it, in place of the minutes estimate (decision step-ring-stays-on-return).
     // A finished step reads a green tick and Done in place of the ring and 100% (decision step-done-tick).
     const doneMeta = html`<span class="step-meta step-meta--done">${icon("check", 14, "i-b")}Done</span>`;
-    const currentMeta = (s) => s.n < state.maxStep ? (stepPct(s.n) >= 100 ? doneMeta : html`<span class="step-meta step-meta--pct">${ringView(stepPct(s.n))}<span class="step-pct">${stepPct(s.n)}%</span></span>`) : html`<span class="step-meta">${stepMinutes(s.n)}</span>`;
-    const items = STEPS.map((s) => {
+    // A step with nothing left to answer reads Done, even if it has never been opened, so the minutes beside the steps always add up to the headline (decision minutes-left-is-the-sum-of-the-steps).
+    const minsMeta = (s) => stepMinutesLeft(s.n) ? html`<span class="step-meta">${stepMinutes(s.n)}</span>` : doneMeta;
+    const currentMeta = (s) => s.n < state.maxStep ? (stepPct(s.n) >= 100 ? doneMeta : html`<span class="step-meta step-meta--pct">${ringView(stepPct(s.n))}<span class="step-pct">${stepPct(s.n)}%</span></span>`) : minsMeta(s);
+    const items = stepsShown().map((s) => {
       if (s.n === state.step && !state.editing) {
-        return html`<li><div class="step is-current" aria-current="step"><span class="step-dot">${s.n}</span><span class="step-label">${stepName(s)}</span>${currentMeta(s)}</div></li>`;
+        return html`<li><div class="step is-current" aria-current="step"><span class="step-dot">${stepNo(s.n)}</span><span class="step-label">${stepName(s)}</span>${currentMeta(s)}</div></li>`;
       }
       const reachable = state.editing ? s.n < 7 : s.n <= state.maxStep;
       if (reachable && s.n !== state.step) {
         const sp = stepPct(s.n);
         const sub = s.n === 2 && waitNote && html`<span class="rail-sub" data-key="step2-waiting">${waitNote}</span>`;
-        return html`<li><button type="button" class="step is-opened" data-click="${on(() => setState({ step: s.n }))}"><span class="step-dot">${s.n}</span><span class="step-label">${stepName(s)}${sub}</span>${sp >= 100 ? doneMeta : html`<span class="step-meta">${ringView(sp)}<span class="step-pct">${sp}%</span></span>`}</button></li>`;
+        return html`<li><button type="button" class="step is-opened" data-click="${on(() => setState({ step: s.n }))}"><span class="step-dot">${stepNo(s.n)}</span><span class="step-label">${stepName(s)}${sub}</span>${sp >= 100 ? doneMeta : html`<span class="step-meta">${ringView(sp)}<span class="step-pct">${sp}%</span></span>`}</button></li>`;
       }
       if (s.n === state.step) {
-        return html`<li><div class="step is-current" aria-current="step"><span class="step-dot">${s.n}</span><span class="step-label">${stepName(s)}</span>${currentMeta(s)}</div></li>`;
+        return html`<li><div class="step is-current" aria-current="step"><span class="step-dot">${stepNo(s.n)}</span><span class="step-label">${stepName(s)}</span>${currentMeta(s)}</div></li>`;
       }
-      return html`<li><div class="step"><span class="step-dot">${s.n}</span><span class="step-label">${stepName(s)}</span><span class="step-meta">${stepMinutes(s.n)}</span></div></li>`;
+      return html`<li><div class="step"><span class="step-dot">${stepNo(s.n)}</span><span class="step-label">${stepName(s)}</span>${minsMeta(s)}</div></li>`;
     });
     const cur = STEPS[state.step - 1];
     return html`<nav class="rail${state.railOpen ? " is-open" : ""}" data-key="rail" aria-label="Verification steps">
@@ -2483,7 +2554,35 @@
     const ROWS = [["first", "middle", "last"], ["role", "pct"], ["dob", "nationality", "residence"], ["email", "phone"], ["idType", "idNumber"], ["idExpiry", "idCountry"], ["natId"]];
     // Personal details sits on a grid of thirds (decision personal-details-one-column): the three name boxes fill one row, Title and Ownership percentage share a row, Email and Phone share a row (a third each), and every other box spans two thirds. Identity verification keeps its rows of two.
     const PAIRS = [["role", "pct"], ["email", "phone"]];
-    const gridView = (fields, single) => fields.map((f) => {
+    // Step 1's grid (decision owner-card-step-1-grid): two columns of halves. The three name boxes keep a full-width row of
+    // equal thirds, because the name is one idea; after that, boxes that belong together take half each and anything with no
+    // partner takes the whole row, so no row ever ends in an empty gap. Ryan chose the name row himself.
+    const NEW_NAME = ["first", "middle", "last"];
+    const NEW_PAIRS = [["dob", "nationality"], ["idType", "idNumber"], ["idExpiry", "idCountry"], ["role", "pct"], ["email", "phone"]];
+    const NEW_FULL = ["home", "residence", "natId", "pep"];
+    const newGridView = (fields) => {
+      const used = {};
+      const wide = (f) => (f.span ? fieldView(f) : html`<div class="span-2" data-key="one-${f.id}">${fieldView(f)}</div>`);
+      return fields.map((f) => {
+        const k = keyOf(f);
+        if (used[f.id]) return "";
+        if (NEW_NAME.indexOf(k) > -1) {
+          const names = fields.filter((x) => NEW_NAME.indexOf(keyOf(x)) > -1);
+          names.forEach((x) => { used[x.id] = true; });
+          return html`<div class="span-2 fields-row" data-key="row-${f.id}">${names.map(fieldView)}</div>`;
+        }
+        if (NEW_FULL.indexOf(k) > -1) return wide(f);
+        const pr = NEW_PAIRS.filter((x) => x.indexOf(k) > -1)[0];
+        if (pr) {
+          const both = pr.map((n) => fields.filter((y) => keyOf(y) === n)[0]).filter(Boolean);
+          both.forEach((x) => { used[x.id] = true; });
+          // A pair with only one of its two boxes (a non-profit has no ownership percentage) takes the whole row rather than half of one.
+          return both.length === 2 ? html`${both.map(fieldView)}` : wide(both[0]);
+        }
+        return wide(f);
+      });
+    };
+    const gridView = (fields, single) => ownerGridNew() ? newGridView(fields) : fields.map((f) => {
       const k = keyOf(f);
       // Identity verification (decision personal-details-one-column): every box is two thirds wide on its own row.
       if (single === "id") return html`<div class="span-2" data-key="one-${f.id}">${fieldView(f)}</div>`;
@@ -2502,23 +2601,27 @@
       }
       return fieldView(f);
     });
-    // After a scan (decision owner-id-scan-trial): what was read from the ID, a box to say it matches, then only the boxes an ID does not give. Edit details opens the whole form.
-    if (o.scanned && !o.editing && !recipient) {
-      const READ = ["first", "middle", "last", "dob", "nationality", "residence", "home", "idType", "idNumber", "idExpiry", "idCountry"];
-      const rest = ownerFields(o).filter((f) => f.kind !== "heading" && READ.indexOf(keyOf(f)) < 0);
-      const idn = String(ownerVal(o, "idNumber") || "");
-      const rows = [["Full name", ownerVal(o, "name")], ["Date of birth", ownerVal(o, "dob")], ["ID type", ownerVal(o, "idType")], ["ID number", idn ? "\u2022\u2022\u2022\u2022 " + idn.slice(-4) : ""], ["Expires", ownerVal(o, "idExpiry")], ["Issuing country", ownerVal(o, "idCountry")], ["Nationality", ownerVal(o, "nationality")], ["Home address", ownerVal(o, "home")]];
-      const me = !!o.me;
-      return html`<div class="owner-secs scan-done" data-key="scan-${o.id}">
-  <div class="callout callout--positive scan-callout" role="status" data-key="scan-ok-${o.id}">${icon("circle-check", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">ID scanned: ${SCAN_FILE}</strong><span>We filled in ${rows.length} details below.</span></div><div class="callout-actions"><button type="button" class="btn btn-outline btn-small" data-click="${on(() => scanOwner(o))}">Rescan</button></div></div></div>
-  <section class="scan-read" aria-label="Read from the ID" data-key="scan-read-${o.id}">
-    <div class="scan-read-head"><h4 class="scan-read-title">${me ? "Read from your ID" : "Read from their ID"}</h4><button type="button" class="btn-link btn-link--md" data-click="${on(() => setState((st) => ({ owners: st.owners.map((x) => (x.id === o.id ? Object.assign({}, x, { editing: true }) : x)) })))}">Edit details</button></div>
-    <dl class="scan-grid">${rows.map((r) => html`<div class="scan-item"><dt>${r[0]}</dt><dd>${r[1] || "\u2014"}</dd></div>`)}</dl>
-    <div class="scan-confirm"><label class="check"><input type="checkbox"${attr("checked", !!o.scanOk)} data-change="${on((e) => { const v = e.target.checked; setState((st) => ({ owners: st.owners.map((x) => (x.id === o.id ? Object.assign({}, x, { scanOk: v }) : x)) })); })}"><span><span class="check-label">${me ? "These details match my ID" : "These details match their ID"}</span></span></label></div>
-  </section>
-  <h4 class="scan-still">Still needed</h4>
-  <div class="fields fields--3">${gridView(rest, "personal")}</div>
-</div>`;
+    // Step 1-style sub-cards (decision owner-sub-cards). The person's name is the heading and each group of answers is its own
+    // card, the way step 1 breaks a long step up, instead of the two accordions the card used to be. The groups keep the ID-first
+    // order (owner-form-id-first), and every pair the owner grid makes sits inside one card.
+    if (ownerGridNew()) {
+      const all = ownerFields(o).filter((f) => f.kind !== "heading");
+      const groups = [
+        { t: "Name and date of birth", keys: ["first", "middle", "last", "dob", "nationality"] },
+        { t: "Home address", keys: ["home"] },
+        { t: "Government ID", keys: ["idType", "idNumber", "idExpiry", "idCountry"] },
+        { t: "Role and contact", keys: ["role", "pct", "residence", "email", "phone"] },
+        { t: "Tax and compliance", keys: ["natId", "pep"] }
+      ];
+      // Done sits at the foot of the last card, on the left, rather than floating under them all (decision owner-done-inside-last-card).
+      const filled = groups.map((g) => ({ g: g, fields: all.filter((f) => g.keys.indexOf(keyOf(f)) > -1) })).filter((x) => x.fields.length);
+      const cards = filled.map((x, i) => {
+        const last = !recipient && i === filled.length - 1;
+        return cardView(card("o" + o.id + "-" + x.g.keys[0], x.g.t, "", x.fields, {
+          body: () => html`<div class="fields">${newGridView(x.fields)}</div>${last && html`<div class="owner-done" data-key="done-${o.id}"><button type="button" class="btn btn-primary" data-click="${on(() => closeOwner())}">Done</button></div>`}`
+        }));
+      });
+      return html`<div class="owner-cards" data-key="cards-${o.id}">${cards}</div>`;
     }
     return html`<div class="owner-secs" data-key="secs-${o.id}">${secs.map((sec, idx) => {
       const hasErr = sec.fields.some((x) => ERR[x.id]);
@@ -2538,80 +2641,22 @@
         const nextId = secs[idx + 1].h.id;
         setState((st) => ({ secOpen: Object.assign({}, st.secOpen, { [sec.h.id]: false, [nextId]: true }) }));
       };
-      return html`<section class="owner-sec${closed ? "" : " is-open"}" data-key="${sec.h.id}">
+      return html`<section class="owner-sec${ownerGridNew() ? "" : " owner-sec--thirds"}${closed ? "" : " is-open"}" data-key="${sec.h.id}">
   <h3 class="sec-head"><button type="button" class="sec-toggle" aria-expanded="${String(!closed)}" data-click="${on(toggle)}"><span class="sec-label">${icon(/hdg_id$/.test(sec.h.id) ? "shield" : "user", 18, "sec-icon")}${sec.h.label}${status}</span>${icon("chev-d", 16, "sec-chev")}</button></h3>
-  ${!closed && html`<div class="fields fields--3">${gridView(sec.fields, "personal")}</div>`}
+  ${!closed && html`<div class="fields${ownerGridNew() ? "" : " fields--3"}">${gridView(sec.fields, "personal")}</div>`}
   ${!closed && html`<div class="sec-actions" data-key="done-${sec.h.id}"><button type="button" class="btn btn-neutral btn-sm" data-click="${on(doneClick)}">Done</button></div>`}
 </section>`;
     }) }</div>`;
   }
 
-  // Owner ID scan trial (decision owner-id-scan-trial). A new owner opens on a choice: scan or upload their ID, or type the details. Nothing is read from a photo in the prototype: choosing a scan waits a moment, then fills the boxes an ID would give with the sample person's details (never real data) and adds the ID to step 6. The applicant checks every box and adds the rest.
-  // Pretend to read an ID: wait a moment, then fill the boxes an ID gives with a made-up person (never real data), and add the ID to step 6.
-  function scanOwner(o) {
-    setState((st) => ({ owners: st.owners.map((x) => (x.id === o.id ? Object.assign({}, x, { chooser: "reading", editing: false, typed: false }) : x)) }));
-    setTimeout(() => {
-      // A made-up person, so no real data and no clash with the sample owners.
-      const seed = isCa() ? { name: "Jordan A. Reyes", dob: "03 / 22 / 1984", home: "880 Hornby St, Vancouver, BC V6Z 2C5" } : { name: "Jordan A. Reyes", dob: "03 / 22 / 1984", home: "2210 NW Lovejoy St, Portland, OR 97210" };
-      const parts = splitName(seed.name);
-      const country = isCa() ? "Canada" : "United States";
-      const put = {};
-      ["first", "middle", "last"].forEach((k) => { put["o" + o.id + "_" + k] = parts[k] || ""; });
-      put["o" + o.id + "_dob"] = seed.dob; put["o" + o.id + "_home"] = seed.home;
-      put["o" + o.id + "_idType"] = "Driver's " + licWord(); put["o" + o.id + "_idNumber"] = "D1234567";
-      put["o" + o.id + "_idExpiry"] = "08 / 15 / 2029"; put["o" + o.id + "_idCountry"] = country;
-      put["o" + o.id + "_nationality"] = country; put["o" + o.id + "_residence"] = country;
-      setState((st) => ({ a: Object.assign({}, st.a, put), owners: st.owners.map((x) => (x.id === o.id ? Object.assign({}, x, { chooser: "", scanned: true, editing: false, scanOk: false }) : x)) }));
-      setDocFiles("id_" + o.id, () => [{ name: SCAN_FILE }]);
-    }, 1600);
-  }
-  const SCAN_FILE = "driver-licence.jpg";
-  function idScanView(o) {
-    const me = !!o.me;
-    if (o.chooser === "reading") {
-      return html`<div class="idscan idscan--reading" data-key="idscan-${o.id}" role="status"><span class="idscan-spin" aria-hidden="true"></span><p class="idscan-lede">Reading the ID. This takes a moment.</p></div>`;
-    }
-    const startScan = () => scanOwner(o);
-    const startTyping = () => setState((st) => ({ owners: st.owners.map((x) => (x.id === o.id ? Object.assign({}, x, { chooser: "", typed: true }) : x)) }));
-    return html`<div class="idscan" data-key="idscan-${o.id}">
-  <p class="idscan-lede">${me ? "How would you like to add yourself? We need your identity details to verify the business." : "How would you like to add this owner? We need their identity details to verify the business."}</p>
-  <div class="idscan-grid">
-    <section class="idscan-card" aria-labelledby="idscan-scan-${o.id}">
-      <div class="idscan-top"><span class="idscan-ico">${icon("camera", 24)}</span><span class="pill pill--info">Recommended</span></div>
-      <h4 class="idscan-title" id="idscan-scan-${o.id}">${me ? "Scan your ID" : "Scan their ID"}</h4>
-      <p class="idscan-text">Take a photo or upload a file. We fill in what we can and you check it.</p>
-      <div class="idscan-actions">
-        <button type="button" class="btn btn-primary btn-lg" data-click="${on(startScan)}">Take photo</button>
-        <button type="button" class="btn btn-neutral btn-lg" data-click="${on(startScan)}">Upload a file</button>
-      </div>
-    </section>
-    <section class="idscan-card" aria-labelledby="idscan-type-${o.id}">
-      <div class="idscan-top"><span class="idscan-ico idscan-ico--plain">${icon("pen", 24)}</span></div>
-      <h4 class="idscan-title" id="idscan-type-${o.id}">Enter details manually</h4>
-      <p class="idscan-text">${me ? "Type everything in yourself. Best if you don't have your ID to hand." : "Type everything in yourself. Best if you don't have their ID to hand."}</p>
-      <div class="idscan-actions idscan-actions--end">
-        <button type="button" class="btn btn-neutral btn-lg" data-click="${on(startTyping)}">Start typing</button>
-      </div>
-    </section>
-  </div>
-</div>`;
-  }
-
-  // The way back (decision owner-id-scan-trial): when the owner is being typed in, or the scanned details are being edited, a bar at the top offers the scan again, or the summary.
-  function idScanBar(o, recipient) {
-    if (recipient || (!o.typed && !(o.scanned && o.editing))) return "";
-    const me = !!o.me;
-    const patch = (p) => setState((st) => ({ owners: st.owners.map((x) => (x.id === o.id ? Object.assign({}, x, p) : x)) }));
-    if (o.scanned && o.editing) {
-      return html`<div class="callout scan-bar" data-key="scan-bar-${o.id}">${icon("pen", 16)}<div class="callout-content"><div class="callout-text"><span>You're editing the details we read from the ID.</span></div><div class="callout-actions"><button type="button" class="btn btn-outline btn-small" data-click="${on(() => patch({ editing: false }))}">Back to summary</button><button type="button" class="btn btn-outline btn-small" data-click="${on(() => scanOwner(o))}">Rescan</button></div></div></div>`;
-    }
-    return html`<div class="callout scan-bar" data-key="scan-bar-${o.id}">${icon("pen", 16)}<div class="callout-content"><div class="callout-text"><span>${me ? "You're entering your details yourself." : "You're entering their details yourself."}</span></div><div class="callout-actions"><button type="button" class="btn btn-outline btn-small" data-click="${on(() => patch({ chooser: "choose", typed: false }))}">${me ? "Scan your ID instead" : "Scan their ID instead"}</button></div></div></div>`;
-  }
+  // Done only closes the person's form; nothing is saved by it, because every answer is kept as it is typed (decision owner-done-closes-the-form).
+  const setOwnerDone = (id, done) => setState((st) => ({ owners: st.owners.map((x) => (x.id === id ? Object.assign({}, x, { done: done }) : x)), openOwner: done ? 0 : id }));
 
   function ownerView(o, recipient) {
-    // The owner card no longer collapses (decision owner-card-no-accordion): it is always open, and the header holds only the name, the status and the remove icon.
-    const isOpen = true;
-    const closeOwner = () => {};
+    // Done closes the form to a summary row; Edit opens it again. A person holding a problem is always open, so the error can be seen and fixed.
+    const hasProblem = Object.keys(ERR).some((k) => k.indexOf("o" + o.id + "_") === 0);
+    const isOpen = recipient || !ownerGridNew() || !o.done || hasProblem;
+    const closeOwner = () => setOwnerDone(o.id, true);
     const nm = ownerInfo(o).name;
     const known = !!nm && nm !== "New owner";
     const invited = o.status === "invited";
@@ -2624,13 +2669,17 @@
       items.push({ label: "Cancel invite", ic: "x", go: () => cancelInvite(o.id) });
     }
     if (invited && o.signedIn) items.push({ label: "Remove access", ic: "x", go: () => askConfirm("access", o.id) });
-    if (items.length) items.push({ sep: true });
-    items.push({ label: "Remove owner", ic: "trash", danger: true, go: () => removeOwnerClick(o.id) });
-    return html`<article class="person${isOpen ? " is-open" : ""}${menuOpen ? " has-menu" : ""}" data-key="owner-${o.id}">
+    // You cannot remove yourself: the application needs the person filling it out (decision self-owner-required).
+    if (!o.self) { if (items.length) items.push({ sep: true }); items.push({ label: "Remove owner", ic: "trash", danger: true, go: () => removeOwnerClick(o.id) }); }
+    // While the form is open the name is a plain heading with the sub-cards under it, so they sit on the page the way step 1's do
+    // rather than inside a card within a card (decision owner-sub-cards). Closed, the person is a card-like summary row again.
+    const bare = ownerGridNew() && isOpen;
+    return html`<article class="person${bare ? " person--bare" : ""}${isOpen ? " is-open" : ""}${menuOpen ? " has-menu" : ""}" data-key="owner-${o.id}">
   <div class="person-head">
     <span class="avatar" aria-hidden="true">${o.initials === "—" || o.initials === "?" ? icon("user", 16) : o.initials}</span>
     <div class="grow">
-      <h3 class="person-name">${o.name}</h3>
+      <div class="person-title"><h3 class="person-name">${o.self && !known ? "You" : o.name}</h3>${!recipient && !isOpen && (() => { const p = ownerProgress(o); return !p.need ? "" : p.have === p.need ? html`<span class="pill pill--positive sec-status">${icon("check", 13, "i-b")}Done</span>` : p.have === 0 ? html`<span class="pill pill--warning sec-status">Not started</span>` : html`<span class="pill pill--warning sec-status">${p.have} of ${p.need} done</span>`; })()}</div>
+      ${(() => { const m = [o.role, isNonprofit() || !o.pct ? "" : fmtPct(o.pct) + "%"].filter(Boolean).join(" \u00b7 "); return m && html`<div class="person-meta" data-key="meta-${o.id}">${m}</div>`; })()}
       ${invited && !String(ownerVal(o, "name")).trim() && html`<div class="person-meta">Waiting for their details</div>`}
     </div>
     ${!recipient && Object.keys(ERR).some((k) => k.indexOf("o" + o.id + "_") === 0) && html`<span class="pill pill--danger">${icon("alert", 13)}Needs a look</span>`}
@@ -2639,31 +2688,36 @@
     ${!recipient && invited && o.received && html`<span class="pill pill--positive">${icon("check", 13, "i-b")}Details received${o.receivedAt ? " · " + o.receivedAt : ""}</span>`}
     ${!recipient && o.status === "pending" && o.revoked && html`<span class="pill pill--neutral">Access removed</span>`}
     ${!recipient && invitesOn() && o.status === "pending" && !isSole() && !o.self && html`<button type="button" class="btn btn-outline btn-xs" data-click="${on(() => openDelegate(o.id))}">${icon("mail", 14)}${o.revoked ? "Send a new invite" : "Send invite"}</button>`}
-    ${!recipient && !isSole() && !invitesOn() && html`<button type="button" class="btn btn-xs btn-tertiary-negative btn-icon-only" aria-label="Remove ${known ? nm : "this owner"}" data-click="${on(() => removeOwnerClick(o.id))}">${icon("trash", 14)}</button>`}
-    ${!recipient && !isSole() && invitesOn() && html`<span class="kebab-wrap" data-key="menu-${o.id}"><button type="button" class="btn btn-xs person-toggle kebab" aria-label="More actions for ${known ? nm : "this owner"}" aria-haspopup="menu" aria-expanded="${String(menuOpen)}" data-click="${on(() => setState({ menuOwner: menuOpen ? 0 : o.id }))}">${icon("more", 16)}</button>${menuOpen && html`<ul class="action-menu" role="menu" data-key="menu-list">${items.map((it) => it.sep ? html`<li class="action-sep" role="separator"></li>` : html`<li role="none"><button type="button" role="menuitem" class="action-opt${it.danger ? " action-opt--danger" : ""}" data-click="${on(it.go)}">${icon(it.ic, 16)}${it.label}</button></li>`)}</ul>`}</span>`}
+    ${!recipient && !isOpen && html`<button type="button" class="btn btn-outline btn-xs person-edit" aria-label="Edit ${known ? nm : o.self ? "your details" : "this owner"}" data-click="${on(() => setOwnerDone(o.id, false))}">Edit</button>`}
+    ${!recipient && !isSole() && !o.self && !invitesOn() && html`<button type="button" class="btn btn-xs btn-tertiary-negative btn-icon-only" aria-label="Remove ${known ? nm : "this owner"}" data-click="${on(() => removeOwnerClick(o.id))}">${icon("trash", 14)}</button>`}
+    ${!recipient && !isSole() && invitesOn() && items.length > 0 && html`<span class="kebab-wrap" data-key="menu-${o.id}"><button type="button" class="btn btn-xs person-toggle kebab" aria-label="More actions for ${known ? nm : "this owner"}" aria-haspopup="menu" aria-expanded="${String(menuOpen)}" data-click="${on(() => setState({ menuOwner: menuOpen ? 0 : o.id }))}">${icon("more", 16)}</button>${menuOpen && html`<ul class="action-menu" role="menu" data-key="menu-list">${items.map((it) => it.sep ? html`<li class="action-sep" role="separator"></li>` : html`<li role="none"><button type="button" role="menuitem" class="action-opt${it.danger ? " action-opt--danger" : ""}" data-click="${on(it.go)}">${icon(it.ic, 16)}${it.label}</button></li>`)}</ul>`}</span>`}
   </div>
-  ${isOpen && html`<div class="person-body" data-key="body">${!recipient && invited && html`<p class="small-note invite-note">${known ? nm + " has been invited." : "They've been invited."} Anything you add here counts toward the application.</p>`}${o.chooser ? idScanView(o) : html`${idScanBar(o, recipient)}${ownerSectionsView(o, recipient, closeOwner)}`}</div>`}
+  ${isOpen && html`<div class="person-body" data-key="body">${!recipient && invited && html`<p class="small-note invite-note">${known ? nm + " has been invited." : "They've been invited."} Anything you add here counts toward the application.</p>`}${ownerSectionsView(o, recipient, closeOwner)}</div>`}
 </article>`;
+  }
+
+  // The person filling out the application has to be one of the owners (decision self-owner-required), so step 2 opens on their own
+  // form rather than an Add myself button (decision owner-form-open-by-default). It fills in what step 1 already gave, a sensible
+  // title and the share still unaccounted for, exactly as the button used to; every box stays editable.
+  function selfOwner(owners) {
+    const left = Math.max(25, 100 - owners.reduce((x, o) => x + (ownerInfo(o).pct || 0), 0));
+    return { id: Date.now(), name: "New owner", initials: "\u2014", pct: isNonprofit() ? 10 : left, role: isNonprofit() ? "Director" : "Owner and CEO", status: "pending", self: true, added: true, me: true };
   }
 
   function step2View(v) {
     // Add myself starts at the share still unaccounted for, but never below 25 (decision owner-share-minimum). A plain new owner starts with the same share and nothing else (decision status-chip-counts-prefilled).
     const shareLeft = () => Math.max(25, 100 - v.owners.reduce((x, o) => x + o.pct, 0));
     const addOwner = () => { const id = Date.now(); setState({
-      owners: state.owners.concat([{ id: id, name: "New owner", initials: "—", pct: isCompany() ? shareLeft() : 100, role: "", status: "pending", self: false, added: true, chooser: ctx.idscan === IDSCAN_ON ? "choose" : "" }]),
+      owners: state.owners.map((x) => (x.done ? x : Object.assign({}, x, { done: true }))).concat([{ id: id, name: "New owner", initials: "—", pct: isCompany() ? shareLeft() : 100, role: "", status: "pending", self: false, added: true }]),
       openOwner: id
     }); };
-    // "Add myself": the applicant is often the owner too. It fills in what step 1 already gave (email, phone), a sensible title, and the share still unaccounted for (never below 25). Nothing else is guessed, and every field stays editable.
-    const addSelf = () => { const id = Date.now(); setState({
-      owners: state.owners.concat([{ id: id, name: "New owner", initials: "—", pct: isNonprofit() ? 10 : shareLeft(), role: isNonprofit() ? "Director" : "Owner and CEO", status: "pending", self: true, added: true, me: true, chooser: ctx.idscan === IDSCAN_ON ? "choose" : "" }]),
-      openOwner: id
-    }); };
+    
     const addLabel = isNonprofit() ? (v.owners.length ? "Add another director or trustee" : "Add a director or trustee") : (v.owners.length ? "Add another owner or director" : "Add an owner or director");
     return html`${isCompany() && v.ownersOver100 && html`<div data-key="s2-total"${ERR.ownership ? html` data-error="1"` : ""}>${errView("ownership")}</div>`}
 <div class="stack" data-key="s2-owners">
   ${v.owners.map((o) => ownerView(o))}
   ${errView("owners")}
-  ${!isSole() && !v.owners.some((o) => o.self) && html`<button type="button" class="add-row" data-key="add-self" data-click="${on(addSelf)}">${icon("user", 16)}${"Add myself"}</button>`}
+  ${!isSole() && !v.owners.some((o) => o.self) && html`<button type="button" class="add-row" data-key="add-self" data-click="${on(() => { const me = selfOwner(state.owners); setState({ owners: state.owners.concat([me]), openOwner: me.id }); })}">${icon("user", 16)}Add myself</button>`}
   ${!isSole() && html`<button type="button" class="add-row" data-key="add-owner" data-click="${on(addOwner)}">${icon("plus", 16)}${addLabel}</button>`}${isSole() ? "" : pin("owner-self-serve")}
 </div>`;
   }
@@ -2696,7 +2750,28 @@
     else if (small.length > keep.length) showToast("Only " + keep.length + " added", "You can add up to " + FILE_MAX_COUNT + " files here.");
     if (keep.length) add(keep.map((f) => f.name));
   }
-  const dropZoneView = (label, add, have) => html`<button type="button" class="dropzone" aria-label="${label}" data-click="${on(() => takeFiles([], have, add))}" data-drop="${on((e) => takeFiles(Array.from((e.dataTransfer && e.dataTransfer.files) || []).map((f) => ({ name: String(f.name).slice(0, 120), size: f.size })), have, add))}"><span class="dz-icon" aria-hidden="true">${icon("upload", 24)}</span><span class="dz-text"><span class="dz-prompt">Drag and drop files here</span><span class="dz-drop">Drop to upload</span><span class="dz-action">or <span class="dz-link">Choose files</span></span></span><span class="dz-hint">PDF, JPG or PNG. Up to 5 MB each.</span></button><p class="dz-helper">You can upload up to 5 files</p>`;
+  const dropZoneView = (label, add, have) => html`<button type="button" class="dropzone" aria-label="${label}" data-click="${on(() => takeFiles([], have, add))}" data-drop="${on((e) => takeFiles(Array.from((e.dataTransfer && e.dataTransfer.files) || []).map((f) => ({ name: String(f.name).slice(0, 120), size: f.size })), have, add))}"><span class="dz-icon" aria-hidden="true">${icon("upload", 24)}</span><span class="dz-text"><span class="dz-prompt">Drag and drop files here</span><span class="dz-drop">Drop to upload</span><span class="dz-action">or <span class="dz-link">Choose files</span></span></span><span class="dz-hint">PDF, JPG or PNG. Up to 5 MB each.</span></button>`;
+
+  // The tiles under a drop zone, one per file. Shared by the document cards and the proof of account inside the step 4 card.
+  function docFilesView(d) {
+    const cur = doc(d.key);
+    if (!cur.files.length) return "";
+    return html`<div class="doc-files" data-key="files-${d.key}">${cur.files.map((f) => f.failed ? failedFileView(d, f) : html`<div class="doc-file" data-key="file-${f.name}">${!f.busy && html`<span class="doc-file-ok" aria-hidden="true">${icon("circle-check", 16)}</span>`}<span class="doc-file-name" title="${f.name}">${f.name}</span>${!f.busy && html`<span class="sr-only">Uploaded</span>`}${f.busy ? html`<span class="state-pill state-pill--busy" role="status"><span class="spinner" aria-hidden="true"></span>Uploading</span>` : html`<button type="button" class="btn-link" aria-label="Remove ${f.name}" data-click="${on(() => setDocFiles(d.key, (fs) => fs.filter((x) => x.name !== f.name)))}">Remove</button>`}</div>`)}</div>`;
+  }
+
+  // The proof of account as one more field inside the payout card, not a card of its own (decision ca-bank-proof-in-bank-card):
+  // the label and asterisk every other field on the step has, the hint, the Atlas drop zone, then the files.
+  function docFieldView(d) {
+    const cur = doc(d.key);
+    const zone = dropZoneView("Add a file for " + d.title, (names) => (names.length ? names : [d.file]).forEach((n) => upload(d.key, n)), cur.files.filter((f) => !f.failed).length);
+    return html`<div class="doc-field" data-key="docf-${d.key}"${ERR["doc_" + d.key] ? html` data-error="1"` : ""}>
+  <div class="field-head"><span class="field-label">${d.title}${REQ}${d.pinId ? pin(d.pinId) : ""}</span></div>
+  <p class="field-hint doc-field-hint">${d.hint}</p>
+  ${errView("doc_" + d.key)}
+  ${zone}
+  ${docFilesView(d)}
+</div>`;
+  }
 
   function docView(d) {
     const s = d.skip ? "skipped" : doc(d.key).state;
@@ -2710,14 +2785,14 @@
   <div class="doc-row">
     <span class="icon-tile icon-tile--neutral">${icon("file", 17)}</span>
     <div class="grow">
-      <div class="doc-titlebar"><h3 class="doc-title">${d.title}</h3>${d.division && html`<span class="division-tag">${d.division} only</span>`}</div>
+      <div class="doc-titlebar"><h3 class="doc-title">${d.title}</h3>${d.pinId ? pin(d.pinId) : ""}${d.division && html`<span class="division-tag">${d.division} only</span>`}</div>
       <p class="body-sm">${d.hint}</p>
       ${errView("doc_" + d.key)}
     </div>
     ${action}
   </div>
   ${zone}
-  ${cur.files.length > 0 && html`<div class="doc-files" data-key="files-${d.key}">${cur.files.map((f) => f.failed ? failedFileView(d, f) : html`<div class="doc-file" data-key="file-${f.name}">${!f.busy && html`<span class="doc-file-ok" aria-hidden="true">${icon("circle-check", 16)}</span>`}<span class="doc-file-name" title="${f.name}">${f.name}</span>${!f.busy && html`<span class="sr-only">Uploaded</span>`}${f.busy ? html`<span class="state-pill state-pill--busy" role="status"><span class="spinner" aria-hidden="true"></span>Uploading</span>` : html`<button type="button" class="btn-link" aria-label="Remove ${f.name}" data-click="${on(() => setDocFiles(d.key, (fs) => fs.filter((x) => x.name !== f.name)))}">Remove</button>`}</div>`)}</div>`}
+  ${docFilesView(d)}
 </article>`;
   }
 
@@ -3086,7 +3161,7 @@
 
       ${step === 4 && bankSavedView()}
       ${step === 2 && step2View(v)}
-      ${step === 6 && step6View(v)}
+      ${step === 6 && docsStepOn() && step6View(v)}
       ${step === 7 && reviewView(v)}
       ${v.cards.map(cardView)}
       ${step === 7 && cardView(signView(v))}
@@ -3486,16 +3561,14 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
     return html`<div class="proto" data-key="proto">
   ${state.protoOpen && html`<div class="proto-panel" id="proto-panel" data-key="panel" role="group" aria-label="Prototype options">
     <div class="proto-title">Prototype options</div>
-    ${select("Slice", "slice", "slices-option")}
-    ${select("Flow starts as", "start", "start-as-option")}
+    ${select("Phase", "slice", "slices-option")}
+    <label><span class="field-label field-label--block">Flow starts as${pin("start-as-option")}</span><select class="input" data-input="${on((e) => { const f = FLOW_STARTS.filter((x) => x.label === e.target.value)[0] || FLOW_STARTS[0]; setCtx({ start: f.start, link: f.link }); restored = false; resetData(); })}">${FLOW_STARTS.map((f) => html`<option${attr("selected", flowStartNow().label === f.label)}>${f.label}</option>`)}</select></label>
     ${select("Region", "region")}
     ${select("Business lookup (step 1)", "lookup", "business-lookup-typeahead")}
-    ${select("Add an owner by ID scan (step 2)", "idscan")}
     ${select("Fields start as", "data")}
     ${select("Division", "division", "division-option")}
-    ${divisionOn() && html`<p class="proto-note" data-key="division-note">Shows only the step this division changes (step 6), with the sample business filled in. The dashed orange outline marks what is different.</p>`}
-    ${select("Link opened as", "link")}
-    ${invitesOn() && ctx.link === LINKS.info && (state.screen === "rfi" || state.screen === "submitted") && html`<hr class="proto-rule"><div class="proto-sub">More info needed: Slice 2</div>
+    ${divisionOn() && html`<p class="proto-note" data-key="division-note">Shows only the step this division changes (step ${stepNo(docsStepOn() ? 6 : 3)}), with the sample business filled in. The dashed orange outline marks what is different.</p>`}
+    ${invitesOn() && ctx.link === LINKS.info && (state.screen === "rfi" || state.screen === "submitted") && html`<hr class="proto-rule"><div class="proto-sub">More info needed: Phase 2</div>
     <label class="proto-check" data-key="ops-own"><input type="checkbox"${attr("checked", ctx.opsOwn)} data-change="${on((e) => { setCtx({ opsOwn: e.target.checked }); setState({ screen: e.target.checked ? "rfi" : "submitted", askedMore: !e.target.checked }); })}">Ops sends their own message${pin("more-info-ops-own-message")}</label>
     ${ownMsgOn() && html`<div data-key="ops-own-text"><label class="field-label field-label--block" for="f-ops-msg">Ops message</label><textarea class="input" id="f-ops-msg" rows="4" data-input="${on((e) => setState({ opsMsgText: e.target.value }))}">${state.opsMsgText}</textarea><p class="proto-note">A follow-up in Ops' own words. It replaces the picks below.</p></div>`}`}
     ${state.screen === "rfi" && html`<hr class="proto-rule">
@@ -3508,7 +3581,7 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
     <div class="proto-sub">Owner links</div>
     ${state.owners.some((o) => o.status === "invited") ? state.owners.filter((o) => o.status === "invited").map((o) => html`<button type="button" class="btn btn-soft btn-xs proto-list" data-click="${on(() => { setState({ protoOpen: false }); previewInvitee(o.id); })}">Sign in as ${ownerInfo(o).name === "New owner" ? o.inviteEmail : ownerInfo(o).name}</button>`) : html`<p class="proto-note">Send an owner an invite in step 2, then sign in as them here.</p>`}
     ${state.screen === "flow" && (state.step === 2 || state.step === 6) && state.owners.some((o) => o.status === "invited") && html`<button type="button" class="btn btn-soft btn-xs proto-list" data-click="${on(simulateEdit)}">Simulate: ${ownerInfo(state.owners.filter((o) => o.status === "invited")[0]).name === "New owner" ? "your invited person" : ownerInfo(state.owners.filter((o) => o.status === "invited")[0]).name} edits their details</button>`}`}
-    ${state.screen === "flow" && html`<label class="proto-check" data-key="fail-upload"><input type="checkbox"${attr("checked", state.failNextUpload === true)} data-change="${on((e) => setState({ failNextUpload: e.target.checked }))}">Make the next file upload fail</label>`}
+    ${state.screen === "flow" && html`<label class="proto-check" data-key="show-errors"><input type="checkbox"${attr("checked", ctx.showErrors)} data-change="${on((e) => setCtx({ showErrors: e.target.checked }))}">Error states${pin("error-states-option")}</label><p class="proto-note">Shows every error this page can show, including a failed file upload.</p>`}
     <hr class="proto-rule">
     <label class="proto-check"><input type="checkbox"${attr("checked", ctx.showNotes)} data-change="${on((e) => setCtx({ showNotes: e.target.checked }))}">Design decisions</label>
     <button type="button" class="btn btn-soft btn-xs proto-list" data-click="${on(() => setState({ notesListOpen: true }))}">${icon("pen", 13)}Read all ${shownDecisionCount()}</button>
@@ -3517,7 +3590,7 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
 </div>`;
   }
 
-  // The thin top bar, full width of the window, on every screen except the welcome email (decision top-nav-save-exit). Save & Exit shows only while there is an application to save: the welcome page, the business type page and the seven steps.
+  // The thin top bar, full width of the window, on every screen except the welcome email (decision top-nav-save-exit). Save & Exit shows only while there is an application to save: the welcome page, the business type page and the steps themselves.
   function topNavView(v) {
     // Save & Exit appears once there is something to save: from the first step on, after Continue on the business type screen (decision save-exit-after-first-step).
     const canSave = v.isFlow;
@@ -3666,7 +3739,7 @@ function focusDialog(id) {
     if (state.screen !== last.screen || state.step !== last.step || state.inviteStep !== last.inviteStep || state.loginStage !== last.loginStage) {
       if (last.screen !== null) window.scrollTo(0, 0);
       const cur = STEPS[state.step - 1];
-      document.title = (state.screen === "flow" ? "Step " + state.step + " of 7 · " + stepName(cur)
+      document.title = (state.screen === "flow" ? "Step " + stepNo(state.step) + " of " + stepTotal() + " · " + stepName(cur)
         : state.screen === "email" ? (ctx.start === START_EXISTING ? "Your Xplor Pay application is ready to start" : "Welcome to Xplor Pay: your sign-in details")
         : state.screen === "pickBusiness" ? "Choose a business"
         : state.screen === "login" ? (state.loginStage === "change" ? "Change your password" : "Sign in")
