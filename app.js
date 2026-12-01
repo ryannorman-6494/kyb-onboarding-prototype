@@ -758,7 +758,7 @@
       // A follow-up from Ops that is their own wording, not a template (decision more-info-ops-own-message). Sample wording, edited in Prototype options.
       opsMsgText: "Thanks for sending that. The bank letter has a different business name from the one on your application. Can you tell us why, and send the document that shows the name change?",
       // Extra bank accounts on step 4: just their numbers (1, 2, ...). Each one's answers live in a as x<n>_bankName and so on.
-      a: Object.assign({}, sample ? SAMPLE_ANSWERS : EMPTY_ANSWERS, sample && isCa() ? Object.assign({ structure: "Private corporation", legalName: CA_NAME, accountHolder: CA_NAME }, CA_SAMPLE_BUSINESS) : {})
+      a: Object.assign({}, sample ? SAMPLE_ANSWERS : EMPTY_ANSWERS, sample && isCa() ? Object.assign({ structure: "Private corporation", legalName: CA_NAME, accountHolder: CA_NAME, stateInc: "British Columbia" }, CA_SAMPLE_BUSINESS) : {})
     };
   }
 
@@ -1544,7 +1544,7 @@
           isCompany() ? fld("dba", "Doing business as (DBA)", "text", { placeholder: "For example, Riverside Pilates" }) : einField(ca),
           isCompany() ? einField(ca) : fld("dba", isSole() ? "Trading name" : "Doing business as (DBA)", "text", { placeholder: "For example, Riverside Pilates" }),
           isSole() ? null : fld("incorporated", isNonprofit() ? "Date registered" : "Date of incorporation", "mono", { placeholder: datePh() }),
-          ca || isSole() ? null : fld("stateInc", isNonprofit() ? "State registered in" : "State of incorporation", "select", { placeholder: "Choose a state", options: US_STATES })
+          isSole() ? null : fld("stateInc", ca ? (isNonprofit() ? "Province registered in" : "Province of incorporation") : (isNonprofit() ? "State registered in" : "State of incorporation"), "select", ca ? { placeholder: "Choose a province", options: CA_REGIONS.map((r) => r[1]) } : { placeholder: "Choose a state", options: US_STATES })
         ]),
         card("s1-addr", "Addresses", "", [
           fld("regAddress", isSole() ? "Business address" : "Registered or legal address", "address", { span: true, placeholder: addressPh(), hint: isSole() ? "Where your business is based. If you work from home, this can be your home address." : "" }),
