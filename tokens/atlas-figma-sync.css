@@ -1,4 +1,4 @@
-/* Atlas changes read from the Atlas Figma file on 2026-11-23 (file 6JIDVBvL8BFSCzWyIbRFar, Semantic - Color Light values and the Component collection)
+/* Atlas changes read from the Atlas Figma file on 2026-11-23 and 2026-12-02 (file 6JIDVBvL8BFSCzWyIbRFar, Semantic - Color Light values and the Component collection)
    that the Atlas token repo has not absorbed yet (its push from Tokens Studio was still held). Loaded after atlas.css, so these win.
    Delete this file once `node tools/build-atlas-tokens.mjs` produces the same values from the repo (decision atlas-figma-sync-2026-11-23). */
 :root {
@@ -16,6 +16,16 @@
   --color-text-accent-blue: #003da2;
   --color-icon-accent-blue: #0052ce;
   --color-border-accent-blue: #1060ec;
+  /* Read again 2026-12-02: the success wash and the accent-blue hover and active steps changed, and the Input label gap token was added (nothing in Atlas binds it yet; the label to field gap is still space/gap/related). */
+  --color-background-success-subtle: #ecfdf5;
+  --color-background-accent-blue-hover: #002a79;
+  --color-background-accent-blue-active: #042257;
+  --component-input-label-gap: 6px;
+  /* Type scale and group gap, applied 2026-12-02 on Ryan's say (Atlas Figma: Page/Title 24, Page/Subtitle 20, Section/Title 18; space/gap/group 20). Line heights and letter spacing are unchanged. */
+  --type-page-title-size: 24px;
+  --type-page-subtitle-size: 20px;
+  --type-section-title-size: 18px;
+  --space-gap-group: 20px;
   /* The error wash changed. */
   --color-background-error-subtle: #fff4f2;
   /* Four tokens added in the V1 sign-off (nothing in the prototype reads them yet). */

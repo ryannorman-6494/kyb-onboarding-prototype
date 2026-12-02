@@ -2078,12 +2078,16 @@
         const q = String(state.phoneQuery || "").trim().toLowerCase();
         const qd = q.replace(/^\+/, "");
         // The search row finds a country by name or by dial code, with or without the plus.
-        const shown = open ? PHONE_COUNTRIES.filter((c) => !q || c[2].toLowerCase().indexOf(q) > -1 || (/^\d+$/.test(qd) && c[3].indexOf(qd) === 0)) : [];
+        // Atlas Phone country popup, grouped (decision phone-popup-suggested-group): Suggested countries first, then All countries without repeating them. While a search is typed the matches show as one plain list.
+        const SUGGESTED = (isCa() ? ["CA", "US"] : ["US", "CA"]).concat(["GB", "AU", "NZ"]);
+        const suggested = SUGGESTED.map((iso) => PHONE_COUNTRIES.find((x) => x[0] === iso)).filter(Boolean);
+        const ordered = suggested.concat(PHONE_COUNTRIES.filter((x) => SUGGESTED.indexOf(x[0]) < 0));
+        const shown = open ? (q ? PHONE_COUNTRIES.filter((c) => c[2].toLowerCase().indexOf(q) > -1 || (/^\d+$/.test(qd) && c[3].indexOf(qd) === 0)) : ordered) : [];
         const idx = Math.min(Math.max(state.phoneIdx, 0), Math.max(shown.length - 1, 0));
         const searchId = id + "-search";
         const focusLater = (elId) => setTimeout(() => { const el = document.getElementById(elId); if (el) el.focus(); }, 0);
         const closePop = (back) => { setState({ phoneOpen: "", phoneQuery: "", phoneIdx: 0 }); if (back) focusLater(id + "-code"); };
-        const openPop = () => { setState({ phoneOpen: f.id, phoneQuery: "", phoneIdx: Math.max(PHONE_COUNTRIES.findIndex((x) => x[0] === pp.iso), 0) }); focusLater(searchId); };
+        const openPop = () => { setState({ phoneOpen: f.id, phoneQuery: "", phoneIdx: Math.max(ordered.findIndex((x) => x[0] === pp.iso), 0) }); focusLater(searchId); };
         const onPhone = (e) => {
           let d = digitsOf(e.target.value);
           if (pp.code === "1" && d.length === 11 && d[0] === "1") d = d.slice(1);
@@ -2113,7 +2117,7 @@
   <input class="phone-num" id="${id}" type="tel" inputmode="tel" autocomplete="tel-national" value="${phoneFmt(pp.code, pp.digits)}" placeholder="${f.placeholder}"${described} data-input="${on(onPhone)}">
   ${open && html`<div class="phone-pop" data-key="pp-${f.id}">
     <div class="phone-search">${icon("search", 16)}<input class="phone-search-in" id="${searchId}" type="text" role="combobox" aria-expanded="true" aria-controls="lb-${id}" aria-autocomplete="list" aria-label="Search country or dial code"${shown[idx] ? html` aria-activedescendant="${id}-opt-${idx}"` : ""} placeholder="Search country or dial code" value="${state.phoneQuery}" autocomplete="off" spellcheck="false" data-input="${on((e) => setState({ phoneQuery: e.target.value, phoneIdx: 0 }))}" data-keydown="${on(popKeys)}" data-blur="${on(() => setTimeout(() => { if (state.phoneOpen === f.id) closePop(false); }, 160))}"></div>
-    ${shown.length ? html`<ul class="phone-list" id="lb-${id}" role="listbox" aria-label="Countries">${shown.map((c, i) => html`<li class="phone-opt${i === idx ? " is-active" : ""}${c[0] === pp.iso ? " is-chosen" : ""}" id="${id}-opt-${i}" role="option" aria-selected="${String(c[0] === pp.iso)}" data-mouseenter="${on(() => { if (state.phoneIdx !== i) setState({ phoneIdx: i }); })}" data-click="${on(() => pickCountry(c[0]))}">${flagView(c[0], c[1])}<span class="phone-name">${c[2]}</span><span class="phone-dialcode">+${c[3]}</span><span class="phone-check">${c[0] === pp.iso ? icon("check", 16) : ""}</span></li>`)}</ul>` : html`<div class="phone-empty" id="lb-${id}" role="status">No results for "${state.phoneQuery}". Check the spelling</div>`}
+    ${shown.length ? html`<ul class="phone-list" id="lb-${id}" role="listbox" aria-label="Countries">${shown.map((c, i) => html`${!q && i === 0 && html`<li class="combo-group" role="presentation" data-key="pg-sug">Suggested</li>`}${!q && i === suggested.length && html`<li class="combo-group" role="presentation" data-key="pg-all">All countries</li>`}<li class="phone-opt${i === idx ? " is-active" : ""}${c[0] === pp.iso ? " is-chosen" : ""}" id="${id}-opt-${i}" role="option" aria-selected="${String(c[0] === pp.iso)}" data-mouseenter="${on(() => { if (state.phoneIdx !== i) setState({ phoneIdx: i }); })}" data-click="${on(() => pickCountry(c[0]))}">${flagView(c[0], c[1])}<span class="phone-name">${c[2]}</span><span class="phone-dialcode">+${c[3]}</span><span class="phone-check">${c[0] === pp.iso ? icon("check", 16) : ""}</span></li>`)}</ul>` : html`<div class="phone-empty" id="lb-${id}" role="status">No results for "${state.phoneQuery}". Check the spelling or search by dial code.</div>`}
   </div>`}
 </div>`;
         break;
@@ -2723,8 +2727,22 @@
   }
 
   // A file that did not upload: the error callout takes the place of the file tile, with no buttons of its own (decision upload-failure-callout). The applicant uses Add file on the row to try again.
-  function failedFileView(d, f) {
-    return html`<div class="callout callout--error doc-fail" role="alert" data-key="file-${f.name}">${icon("alert", 16)}<span class="doc-fail-text"><strong>${f.name}</strong> didn't upload. Check the file and try again.</span></div>`;
+  // The Atlas File row (Figma page File row, re-read 2026-12-02; decision file-row-from-atlas): one row for each file chosen or dropped in the File drop.
+  // File icon, the name, then a meta line (Uploading, or a green tick with Uploaded), and an icon button that removes or cancels. A failed file takes the error wash with the reason under the name.
+  // The prototype reads nothing from the file, so there is no size and no percentage; the bar fills over the simulated upload.
+  const FILE_FAIL_REASON = "This file didn't upload. Check your internet connection, then try again.";
+  function fileRowView(key, f, remove) {
+    const status = f.failed ? "failed" : f.busy ? "uploading" : "uploaded";
+    return html`<div class="file-row file-row--${status}" data-key="${key}"${f.failed ? html` role="alert"` : ""}>
+  <span class="file-row-icon" aria-hidden="true">${icon("file", 24)}</span>
+  <div class="file-row-text">
+    <span class="file-row-name" title="${f.name}">${f.name}</span>
+    ${status === "uploaded" && html`<span class="file-row-status file-row-status--ok">${icon("circle-check", 16)}<span>Uploaded</span></span>`}
+    ${status === "uploading" && html`<span class="file-row-status" role="status">Uploading</span><span class="file-row-bar" aria-hidden="true"><span class="file-row-fill"></span></span>`}
+    ${status === "failed" && html`<span class="file-row-reason">${icon("alert", 16)}<span>${FILE_FAIL_REASON}</span></span>`}
+  </div>
+  <button type="button" class="icon-btn file-row-remove" aria-label="${f.busy ? "Cancel" : "Remove"} ${f.name}" data-click="${on(remove)}">${icon("x", 16)}</button>
+</div>`;
   }
 
   // The Atlas File drop zone, shared by the document cards and the More info needed screen (decisions document-drop-zone, more-info-file-drop).
@@ -2756,7 +2774,7 @@
   function docFilesView(d) {
     const cur = doc(d.key);
     if (!cur.files.length) return "";
-    return html`<div class="doc-files" data-key="files-${d.key}">${cur.files.map((f) => f.failed ? failedFileView(d, f) : html`<div class="doc-file" data-key="file-${f.name}">${!f.busy && html`<span class="doc-file-ok" aria-hidden="true">${icon("circle-check", 16)}</span>`}<span class="doc-file-name" title="${f.name}">${f.name}</span>${!f.busy && html`<span class="sr-only">Uploaded</span>`}${f.busy ? html`<span class="state-pill state-pill--busy" role="status"><span class="spinner" aria-hidden="true"></span>Uploading</span>` : html`<button type="button" class="btn-link" aria-label="Remove ${f.name}" data-click="${on(() => setDocFiles(d.key, (fs) => fs.filter((x) => x.name !== f.name)))}">Remove</button>`}</div>`)}</div>`;
+    return html`<div class="doc-files" data-key="files-${d.key}">${cur.files.map((f) => fileRowView("file-" + f.name, f, () => setDocFiles(d.key, (fs) => fs.filter((x) => x.name !== f.name))))}</div>`;
   }
 
   // The proof of account as one more field inside the payout card, not a card of its own (decision ca-bank-proof-in-bank-card):
@@ -3278,7 +3296,7 @@ ${v.invitedOwners.length ? html`<div class="stack" data-key="submitted-invited">
     const c = rfiOf(r.id);
     return html`<div class="pend-respond" data-key="resp-${r.id}">
   <div class="pend-field" data-key="file-btn-${r.id}">${dropZoneView("Add a file for " + pendText(r, r.title), (names) => pendAddFile(r, names), rfiOf(r.id).files.length)}</div>
-  ${c.files.map((f) => html`<div class="doc-file" data-key="file-${f.name}">${!f.busy && html`<span class="doc-file-ok" aria-hidden="true">${icon("circle-check", 16)}</span>`}<span class="doc-file-name">${f.name}</span>${!f.busy && html`<span class="sr-only">Uploaded</span>`}${f.busy ? html`<span class="state-pill state-pill--busy" role="status"><span class="spinner" aria-hidden="true"></span>Uploading</span>` : html`<button type="button" class="btn-link" aria-label="Remove ${f.name}" data-click="${on(() => setRfi(r.id, { files: rfiOf(r.id).files.filter((x) => x.name !== f.name) }))}">Remove</button>`}</div>`)}
+  ${c.files.length > 0 && html`<div class="doc-files" data-key="rfi-files-${r.id}">${c.files.map((f) => fileRowView("file-" + f.name, f, () => setRfi(r.id, { files: rfiOf(r.id).files.filter((x) => x.name !== f.name) })))}</div>`}
   <div class="pend-field" data-key="note-${r.id}"><label class="field-label field-label--block" for="pend-${r.id}-note">${r.reply ? "Your reply" : "Message for our team"}</label><textarea class="input" id="pend-${r.id}-note" rows="3" data-input="${on((e) => setRfi(r.id, { vals: Object.assign({}, rfiOf(r.id).vals, { note: e.target.value }) }))}">${c.vals.note || ""}</textarea></div>
 </div>`;
   }
@@ -3334,7 +3352,7 @@ ${v.invitedOwners.length ? html`<div class="stack" data-key="submitted-invited">
   <section class="card card--p20 pend simple-doc" data-key="simple-doc">
     <div class="pend-field" data-key="simple-note"><label class="field-label field-label--block" for="simple-note">Message for our team</label><textarea class="input" id="simple-note" rows="3" data-input="${on((e) => setState({ rfiNote: e.target.value }))}">${state.rfiNote || ""}</textarea></div>
     <div class="pend-field" data-key="simple-files">
-      ${docs.map((d) => html`<div class="doc-file" data-key="simple-file-${d.id}">${!d.busy && html`<span class="doc-file-ok" aria-hidden="true">${icon("circle-check", 16)}</span>`}<span class="doc-file-name">${d.name}</span>${!d.busy && html`<span class="sr-only">Uploaded</span>`}${d.busy ? html`<span class="state-pill state-pill--busy" role="status"><span class="spinner" aria-hidden="true"></span>Uploading</span>` : html`<button type="button" class="btn-link" aria-label="Remove ${d.name}" data-click="${on(() => simpleRemoveFile(d.id))}">Remove file</button>`}</div>`)}
+      ${docs.length > 0 && html`<div class="doc-files" data-key="simple-file-list">${docs.map((d) => fileRowView("simple-file-" + d.id, d, () => simpleRemoveFile(d.id)))}</div>`}
       ${dropZoneView("Add a file", simpleAddFiles, docs.length)}
     </div>
   </section>

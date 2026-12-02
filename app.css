@@ -146,8 +146,6 @@ button:focus-visible, input[type="checkbox"]:focus-visible {
 .callout--error { background: var(--color-background-error-subtle); color: var(--color-text-primary); }
 .callout--error > .i { color: var(--color-icon-error); }
 .callout--error .callout-title { color: var(--color-text-error); }
-.doc-fail { margin-top: 0; grid-column: 1 / -1; align-items: center; flex-wrap: wrap; }
-.doc-fail-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 
 .pill { display: inline-flex; align-items: center; gap: var(--space-gap-pair); height: var(--size-control-small); padding: 0 var(--space-padding-cell); border-radius: var(--radius-small); font: var(--font-label-default); letter-spacing: var(--type-label-default-letter-spacing); flex: none; }
 .pill--positive { background: var(--color-background-success-subtle); color: var(--color-text-success); }
@@ -386,10 +384,6 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .state-pill--done { background: var(--color-background-success-subtle); color: var(--color-text-success); }
 .state-pill--muted { background: var(--color-background-info-subtle); color: var(--color-text-info); }
 .spinner { width: 13px; height: 13px; border-radius: var(--radius-full); border: 2px solid var(--color-border-default); border-top-color: var(--color-border-brand); animation: xspin 700ms linear infinite; }
-.doc-file { margin-top: var(--space-gap-group); padding: var(--space-padding-item) var(--space-padding-surface); border-radius: var(--radius-default); background: var(--color-background-shell); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.doc-file-name { font-size: var(--type-caption-default-size); font-family: var(--font-mono); color: var(--color-text-secondary); }
-.doc-file-ok { display: flex; flex: none; color: var(--color-icon-success); }
-.doc-file .btn-link { margin-left: auto; }
 /* Step 6 documents are cards in two columns (decision document-drop-zone). Each card is three rows: the text, the drop zone, the uploaded files.
    The rows are shared with the card beside it (subgrid), so two cards in a row keep their drop zones level whatever their text or files. */
 .doc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-gap-group); align-items: stretch; }
@@ -402,6 +396,23 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .doc-grid .doc-row .grow { flex: 1 1 160px; min-width: 0; }
 
 /* The drop zone is twice the height of an uploaded file's tile (--doc-tile-h). */
+/* The Atlas File row (decision file-row-from-atlas): raised-1 surface, 1px border/default, radius large, padding item, file icon 24, name Body/Default, meta Caption, an icon button to remove. Failed = error wash and border with the reason under the name. */
+.file-row { display: flex; align-items: center; gap: var(--space-gap-related); padding: var(--space-padding-item); border-radius: var(--radius-large); background: var(--color-background-surface-raised-1); box-shadow: inset 0 0 0 var(--border-default) var(--color-border-default); min-width: 0; }
+.file-row--failed { align-items: flex-start; background: var(--color-background-error-subtle); box-shadow: inset 0 0 0 var(--border-default) var(--color-border-error); }
+.file-row-icon { display: flex; flex: none; color: var(--color-icon-secondary); }
+.file-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-gap-pair); }
+.file-row-name { font: var(--font-body-default); color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-row-status { display: flex; align-items: center; gap: var(--space-gap-pair); font: var(--font-caption-default); color: var(--color-text-subtle); }
+.file-row-status--ok { color: var(--color-text-success); }
+.file-row-status--ok .i { color: var(--color-icon-success); }
+.file-row-reason { display: flex; align-items: flex-start; gap: var(--space-gap-pair); font: var(--font-caption-default); color: var(--color-text-error); overflow-wrap: anywhere; }
+.file-row-reason .i { flex: none; color: var(--color-icon-error); }
+.file-row-bar { display: block; height: 4px; margin-top: calc(var(--space-gap-related) - var(--space-gap-pair)); border-radius: var(--radius-full); background: var(--color-background-surface-track); overflow: hidden; }
+.file-row-fill { display: block; height: 100%; width: 0; border-radius: var(--radius-full); background: var(--color-background-success-default); animation: file-row-fill 1.4s linear forwards; }
+@keyframes file-row-fill { to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .file-row-fill { animation: none; width: 60%; } }
+.file-row-remove { align-self: flex-start; }
+.file-row--uploaded .file-row-remove, .file-row--uploading .file-row-remove { align-self: center; }
 .doc-files, .dropzone { --doc-tile-h: 56px; }
 /* Atlas File drop zone (decision atlas-sweep-top-three): radius large, 1px dashed border/default on the raised-1 surface, padding hero, a plain 24px brand icon (no bubble), Body/Bold prompt with an "or browse" link line. Hover = brand tint and border. Drag-over = solid border/thick (1px border plus 1px inset), prompt "Drop to upload", no movement. Error = error wash and dashed error border. */
 .dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-gap-related); width: 100%; min-height: calc(2 * var(--doc-tile-h)); margin-top: 16px; padding: var(--space-padding-hero); border: var(--border-default) dashed var(--color-border-default); border-radius: var(--radius-large); background: var(--color-background-surface-raised-1); cursor: pointer; text-align: center; transition: background-color 0.15s, border-color 0.15s; }
@@ -411,7 +422,7 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .dz-drop { display: none; }
 .dz-action { font: var(--font-body-default); color: var(--color-text-secondary); }
 /* Atlas File drop hint and helper row (decision file-drop-hint-from-atlas): the hint is the caption line inside the zone, hidden while a file is dragged over (the Atlas drag-over state is 24px shorter); the helper row sits under the zone. */
-.dz-hint { font: var(--font-caption-default); color: var(--color-text-secondary); }
+.dz-hint { font: var(--font-caption-default); color: var(--color-text-subtle); }
 .dropzone.is-over .dz-hint { display: none; }
 .doc-field { margin-top: var(--space-gap-group); }
 .doc-field .field-head { margin-bottom: var(--space-gap-pair); }
@@ -419,18 +430,15 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .doc-field .dropzone { margin-top: 0; }
 .dz-link { color: var(--color-text-link-default); text-decoration: underline; text-underline-offset: 2px; }
 .dropzone:hover .dz-link, .dropzone.is-over .dz-link { color: var(--color-text-link-hover); }
-.dropzone:hover { border-color: var(--color-border-brand); }
+.dropzone:hover { background: var(--color-background-brand-subtle); border-color: var(--color-border-brand); }
 .dropzone.is-over { background: var(--color-background-brand-subtle); border-color: var(--color-border-brand); border-style: solid; box-shadow: inset 0 0 0 var(--border-default) var(--color-border-brand); }
 .dropzone.is-over .dz-prompt { display: none; }
 .dropzone.is-over .dz-drop { display: block; }
 .dropzone.is-over .dz-action { visibility: hidden; }
-.doc[data-error] .dropzone { background: var(--color-background-error-subtle); border-color: var(--color-border-error); }
+.doc[data-error] .dropzone, .doc-field[data-error] .dropzone { background: var(--color-background-error-subtle); border-color: var(--color-border-error); }
 @media (prefers-reduced-motion: reduce) { .dropzone { transition: none; } }
 /* Uploaded files stack one under another beneath the drop zone (decision document-drop-zone, replacing the two-to-a-row tiles of document-add-file-grid). */
 .doc-files { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
-.doc-files .doc-file { margin-top: 0; flex-wrap: nowrap; min-width: 0; min-height: var(--doc-tile-h); }
-.doc-files .doc-file-name { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.doc-files .doc-file .btn-link, .doc-files .doc-file .state-pill { flex: none; margin-left: auto; }
 
 /* Address: a search box, then one box for each part (decision address-split-fields). */
 /* Links that belong to a field sit beside it, not under it (decision links-beside-fields): Enter address manually to the right of the search box, Clear and search again to the right of the label. */
@@ -515,7 +523,6 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .pend-list { margin: 0; padding-left: 16px; list-style: disc; display: flex; flex-direction: column; gap: var(--space-gap-related); font-size: var(--type-body-small-size); line-height: 1.5; color: var(--color-text-secondary); }
 .pend-note { margin: var(--space-gap-related) 0 0; font-size: var(--type-body-small-size); line-height: 1.5; color: var(--color-text-subtle); }
 .pend-respond { display: flex; flex-direction: column; gap: var(--space-gap-related); align-items: flex-start; }
-.pend-respond .doc-file { margin-top: 0; align-self: stretch; }
 .pend-field { align-self: stretch; }
 /* The File drop sits in a column with its own gap, so it drops the 16px top margin the document cards give it (decision more-info-file-drop). */
 .pend-field .dropzone { margin-top: 0; }
@@ -926,7 +933,6 @@ html[data-motion="enhanced"] .btn:active:not(:disabled) { transform: scale(.98);
 .simple-doc .pend-field { align-self: stretch; }
 .simple-top { display: flex; align-items: flex-start; gap: 12px; align-self: stretch; }
 .simple-top .pend-field { flex: 1; min-width: 0; }
-.simple-doc .doc-file { margin-top: 0; }
 
 /* Step 4: the optional extra bank account link sits quietly under the card, as text rather than a button. */
 
