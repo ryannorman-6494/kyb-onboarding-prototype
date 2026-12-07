@@ -361,11 +361,13 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .person--bare .person-body { padding: 0; }
 /* An owner's form as step 1-style sub-cards under the person's name (decision owner-sub-cards). */
 .owner-cards { display: grid; gap: var(--space-gap-group); }
-.owner-done { display: flex; justify-content: flex-start; margin-top: var(--space-gap-group); }
+.owner-done { display: flex; justify-content: flex-start; }
 /* Edit sits beside Remove, in line with the person's name (decision owner-edit-and-remove-in-the-header). */
 .person-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-gap-related); }
 /* A new person's form gets a section's worth of room above it, so it reads as a separate thing from the people already in. */
 .stack > .person--bare:not(:first-child) { margin-top: calc(var(--space-gap-section) - var(--space-gap-group)); }
+/* An open owner, with Done under its cards, gets extra room before a closed card, so Done reads as belonging to the open owner. Two closed cards keep the normal gap (decision owner-done-below-cards). */
+.stack > .person--bare + .person:not(.person--bare) { margin-top: var(--space-gap-group); }
 .add-row { display: flex; align-items: center; justify-content: center; gap: var(--space-gap-related); min-height: var(--size-control-large); padding: 0 var(--space-padding-surface); border: 1px dashed var(--color-border-default); border-radius: var(--radius-default); background: var(--color-background-surface-raised-1); color: var(--color-text-brand); font: var(--font-control-default); letter-spacing: var(--type-control-default-letter-spacing); cursor: pointer; }
 .add-row:hover { background: var(--color-background-brand-subtle); border-color: var(--color-border-brand); }
 

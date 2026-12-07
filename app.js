@@ -724,8 +724,8 @@
       // Prototype only: when true the next file added fails to upload (decision upload-failure-callout).
       // What the applicant has answered on the More info needed screen, keyed by pend reason id (decision pend-reasons-as-requests).
       rfi: {},
-      // The owner a person-level request is about, picked by Ops in Prototype options (0 = the applicant).
-      pendFor: 0,
+      // The applicant ticks that they have added themselves and every required owner (decision owners-confirm-checkbox).
+      ownersConfirmed: false,
       // Steps where "Save and continue" has been pressed, so errors only appear after an attempt.
       tried: {},
       // Fields the applicant has been in and left. Their problems show straight away; the rest wait for a press of Save and continue.
@@ -1263,6 +1263,9 @@
       // The person filling out the form must be one of the owners, whatever their share (decision self-owner-required).
       if (!isSole() && !state.owners.some((o) => o.self)) { if (!problemsOnly) errs.owners = "Add yourself to finish this step. You're filling out this application, so we need your details" + (isNonprofit() ? "." : ", even if you own less than 25%."); }
       else if (!owners.length) { if (!problemsOnly) errs.owners = "Add the " + (isNonprofit() ? "people who run the organization" : "owners") + " to finish this step."; }
+      // The confirmation counts as one answer on the step, for everyone but a sole proprietor (decision owners-confirm-checkbox).
+      if (!isSole()) { unit(true, !!state.ownersConfirmed); if (!state.ownersConfirmed && !problemsOnly && !errs.owners) errs.ownersConfirm = "Tick the box to confirm you've added everyone."; }
+      if (errs.owners) { /* the owner error comes first */ }
       else if (!isCompany()) { /* ownership percentages only apply to companies */ }
       else if (total > 100) errs.ownership = "Ownership comes to more than 100%. Check each owner's percentage.";
       // Before the business type is chosen nobody is listed, but the applicant's own form is coming (owner-form-open-by-default).
@@ -1809,7 +1812,7 @@
       }[st.step],
       stepSubtitle: {
         1: "",
-        2: (isSole() ? "As a sole proprietor you're the only owner, so this is just you. We need these details to check who you are." : isNonprofit() ? "Start with your own details, because you're filling out this application. Then add the other people who run the organization, such as directors or trustees" + (invitesOn() ? ". You can also send them a link to fill in their own details." : ".") : "Start with your own details, because you're filling out this application, even if you own less than 25%. Then add everyone else who owns 25% or more" + (invitesOn() ? ". You can also send them a link to fill in their own details." : ".")),
+        2: (isSole() ? "As a sole proprietor you're the only owner, so this is just you. We need these details to check who you are." : isNonprofit() ? "Start with your own details, because you're filling out this application. Then add the other people who run the organization, such as directors or trustees" + (invitesOn() ? ". You can also send them a link to fill in their own details." : ". If anyone lives outside the US or Canada, you don't need to add them for now.") : "Start with your own details, because you're filling out this application, even if you own less than 25%. Then add everyone else who owns 25% or more" + (invitesOn() ? ". You can also send them a link to fill in their own details." : ". If an owner lives outside the US or Canada, you don't need to add them for now.")),
         3: "A few questions about your sales. Rough estimates are absolutely fine, and nothing here changes your rate.",
         4: st.bankSaved && !st.bankEditing ? "This is the account your payouts go to. Once you're approved, you can add more accounts." : "Add the account your payouts should go to. We need every detail before we can save it" + (ca ? ", and proof of the account before you can continue" : "") + ". Once you're approved, you can add more accounts.",
         5: "Every application includes these. If you answer yes to any of them, a person reviews your application.",
@@ -2638,15 +2641,14 @@
         { t: "Role and contact", keys: ["role", "pct", "residence", "email", "phone"] },
         { t: "Tax and compliance", keys: ["natId", "pep"] }
       ];
-      // Done sits at the foot of the last card, on the left, rather than floating under them all (decision owner-done-inside-last-card).
+      // Done sits just below the last card, outside it, on the left (decision owner-done-below-cards).
       const filled = groups.map((g) => ({ g: g, fields: all.filter((f) => g.keys.indexOf(keyOf(f)) > -1) })).filter((x) => x.fields.length);
       const cards = filled.map((x, i) => {
-        const last = !recipient && i === filled.length - 1;
         return cardView(card("o" + o.id + "-" + x.g.keys[0], x.g.t, "", x.fields, {
-          body: () => html`<div class="fields">${newGridView(x.fields)}</div>${last && html`<div class="owner-done" data-key="done-${o.id}"><button type="button" class="btn btn-primary" data-click="${on(() => closeOwner())}">Done</button></div>`}`
+          body: () => html`<div class="fields">${newGridView(x.fields)}</div>`
         }));
       });
-      return html`<div class="owner-cards" data-key="cards-${o.id}">${cards}</div>`;
+      return html`<div class="owner-cards" data-key="cards-${o.id}">${cards}${!recipient && html`<div class="owner-done" data-key="done-${o.id}"><button type="button" class="btn btn-primary" data-click="${on(() => closeOwner())}">Done</button></div>`}</div>`;
     }
     return html`<div class="owner-secs" data-key="secs-${o.id}">${secs.map((sec, idx) => {
       const hasErr = sec.fields.some((x) => ERR[x.id]);
@@ -2740,12 +2742,11 @@
     const addLabel = isNonprofit() ? (v.owners.length ? "Add another director or trustee" : "Add a director or trustee") : (v.owners.length ? "Add another owner or director" : "Add an owner or director");
     return html`${isCompany() && v.ownersOver100 && html`<div data-key="s2-total"${ERR.ownership ? html` data-error="1"` : ""}>${errView("ownership")}</div>`}
 <div class="stack" data-key="s2-owners">
-  ${!isSole() && html`<div class="callout callout--warning callout--card" data-key="owner-missing-warning" role="note">${icon("alert", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${isNonprofit() ? "Add everyone who runs the organization" : "Add every owner who owns 25% or more"}</strong><span>${isNonprofit() ? "If anyone is missing, your application takes much longer to approve." : "If an owner is missing, your application takes much longer to approve."}</span></div></div></div>`}
-  ${!isSole() && !invitesOn() && html`<div class="callout" data-key="owner-region-note" role="note">${icon("info", 16)}<span>${isNonprofit() ? "If anyone who runs the organization has a nationality other than American or Canadian, you don't need to add them for now. We can only accept American and Canadian people at the moment." : "If an owner has a nationality other than American or Canadian, you don't need to add them for now. We can only accept American and Canadian owners at the moment."}</span></div>`}
   ${v.owners.map((o) => ownerView(o))}
   ${errView("owners")}
   ${!isSole() && !v.owners.some((o) => o.self) && html`<button type="button" class="add-row" data-key="add-self" data-click="${on(() => { const me = selfOwner(state.owners); setState({ owners: state.owners.concat([me]), openOwner: me.id }); })}">${icon("user", 16)}Add myself</button>`}
   ${!isSole() && html`<button type="button" class="add-row" data-key="add-owner" data-click="${on(addOwner)}">${icon("plus", 16)}${addLabel}</button>`}${isSole() ? "" : pin("owner-self-serve")}
+  ${!isSole() && html`<div class="check-wrap" data-key="owners-confirm"${ERR.ownersConfirm ? html` data-error="1"` : ""}><label class="check"><input type="checkbox" id="f-owners-confirm"${attr("checked", !!state.ownersConfirmed)} data-change="${on((e) => setState({ ownersConfirmed: e.target.checked }))}"><span><span class="check-label">${isNonprofit() ? "I've added myself and every person " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who runs the organization" : "I've added myself and every owner " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who owns 25% or more"}${REQ}</span></span></label>${errView("ownersConfirm")}</div>`}
 </div>`;
   }
 
@@ -3272,11 +3273,12 @@ ${v.invitedOwners.length ? html`<div class="stack" data-key="submitted-invited">
   const setRfi = (id, patch) => setState((s) => ({ rfi: Object.assign({}, s.rfi, { [id]: Object.assign({ files: [], vals: {} }, s.rfi[id], patch) }) }));
   // A request has an answer when it has a file or a message. Nothing on a card is required (decision more-info-one-response).
   const pendHas = (r) => { const c = rfiOf(r.id); if (r.reply) return String(c.vals.note || "").trim() !== ""; return c.files.length > 0 || String(c.vals.note || "").trim() !== ""; };
-  // Who a person-level request is about (a reason with person: true): the owner Ops picked in Prototype options, else the
-  // applicant, else the first named owner. With no owner named yet (an empty run) it falls back to the sample applicant.
+  // Who a person-level request is about (a reason with person: true). In the real flow it is the owner the verification partner flags
+  // (decision pend-owner-from-verification-partner); the prototype has no such result, so it shows the applicant, else the first named owner.
+  // With no owner named yet (an empty run) it falls back to the sample applicant.
   function pendPerson() {
     const named = state.owners.map((o) => ({ o: o, name: ownerInfo(o).name })).filter((x) => x.name && x.name !== "New owner");
-    const pick = named.find((x) => x.o.id === state.pendFor) || named.find((x) => x.o.self) || named[0];
+    const pick = named.find((x) => x.o.self) || named[0];
     const name = pick ? pick.name : OWNER_SEED.self.name;
     return { id: pick ? pick.o.id : 0, name: name, first: name.split(" ")[0] };
   }
@@ -3616,8 +3618,7 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
     ${select("More info needed screen", "moreInfo", "moreinfo-simple-trial")}
     <div class="proto-sub">More info needed: Ops picks${pin("pend-reasons-as-requests")}</div>
     ${ctx.moreInfo === MOREINFO_SIMPLE && html`<p class="proto-note">The bare screen ignores Ops picks. Pick A card for each request to use them.</p>`}
-    <div class="proto-pend" data-key="pend-list">${pendAvailable().map((r) => html`<label class="proto-check" data-key="pend-opt-${r.id}"><input type="checkbox"${attr("checked", ctx.pend.indexOf(r.id) > -1)} data-change="${on((e) => togglePend(r.id, e.target.checked))}">${r.name}</label>`)}</div>
-    ${ctx.pend.some((id) => PEND_REASONS.some((r) => r.id === id && r.person)) && state.owners.length > 1 && html`<div data-key="pend-for"><label class="field-label field-label--block" for="f-pend-for">Request is about</label>${selectView({ id: "f-pend-for", value: String(pendPerson().id), placeholder: "", pick: (v) => setState({ pendFor: Number(v) }), options: state.owners.map((o) => [String(o.id), ownerInfo(o).name]) })}</div>`}`}
+    <div class="proto-pend" data-key="pend-list">${pendAvailable().map((r) => html`<label class="proto-check" data-key="pend-opt-${r.id}"><input type="checkbox"${attr("checked", ctx.pend.indexOf(r.id) > -1)} data-change="${on((e) => togglePend(r.id, e.target.checked))}">${r.name}</label>`)}</div>`}
     ${invitesOn() && html`<hr class="proto-rule">
     <div class="proto-sub">Owner links</div>
     ${state.owners.some((o) => o.status === "invited") ? state.owners.filter((o) => o.status === "invited").map((o) => html`<button type="button" class="btn btn-soft btn-xs proto-list" data-click="${on(() => { setState({ protoOpen: false }); previewInvitee(o.id); })}">Sign in as ${ownerInfo(o).name === "New owner" ? o.inviteEmail : ownerInfo(o).name}</button>`) : html`<p class="proto-note">Send an owner an invite in step 2, then sign in as them here.</p>`}
