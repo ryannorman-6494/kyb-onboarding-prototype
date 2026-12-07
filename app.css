@@ -327,6 +327,8 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 /* Atlas Checkbox: a 16px box inside a 24px touch target, 2px focus ring offset by 2px. */
 .check { display: flex; align-items: flex-start; gap: var(--space-gap-related); cursor: pointer; }
 .check input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: var(--size-indicator-default); height: var(--size-indicator-default); margin: 4px; border: var(--border-default) solid var(--color-border-strong); border-radius: var(--radius-small); background: var(--color-background-surface-raised-1); cursor: pointer; }
+/* In the owners confirmation card the box lines up with the owner avatars above it, so the Atlas 4px margin on the left is dropped (decision owners-confirm-card). */
+.owners-confirm .check input { margin-left: 0; }
 .check input:hover { border-color: var(--color-border-brand); }
 .check input:checked { background: var(--color-background-brand-default); border-color: var(--color-background-brand-default); }
 .check input:checked:hover { background: var(--color-background-brand-hover); border-color: var(--color-background-brand-hover); }
@@ -368,8 +370,10 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .stack > .person--bare:not(:first-child) { margin-top: calc(var(--space-gap-section) - var(--space-gap-group)); }
 /* An open owner, with Done under its cards, gets extra room before a closed card, so Done reads as belonging to the open owner. Two closed cards keep the normal gap (decision owner-done-below-cards). */
 .stack > .person--bare + .person:not(.person--bare) { margin-top: var(--space-gap-group); }
-.add-row { display: flex; align-items: center; justify-content: center; gap: var(--space-gap-related); min-height: var(--size-control-large); padding: 0 var(--space-padding-surface); border: 1px dashed var(--color-border-default); border-radius: var(--radius-default); background: var(--color-background-surface-raised-1); color: var(--color-text-brand); font: var(--font-control-default); letter-spacing: var(--type-control-default-letter-spacing); cursor: pointer; }
-.add-row:hover { background: var(--color-background-brand-subtle); border-color: var(--color-border-brand); }
+.add-row { display: flex; align-items: center; justify-content: center; gap: var(--space-gap-related); min-height: var(--size-control-large); padding: 0 var(--space-padding-surface); border: var(--border-default) solid transparent; border-radius: var(--radius-default); background: transparent; color: var(--color-text-brand); font: var(--font-control-default); letter-spacing: var(--type-control-default-letter-spacing); cursor: pointer; width: 100%; transition: background var(--motion-feedback-duration) var(--motion-feedback-easing); }
+/* The add buttons are the Atlas tertiary Button at full width: no fill or border until hover or press, then bg/brand/subtle (decision add-row-tertiary). */
+.add-row:hover, .add-row:active { background: var(--color-background-brand-subtle); }
+.add-row:focus-visible { outline: var(--border-focus-width) solid var(--color-border-focus); outline-offset: var(--border-focus-offset); }
 
 /* ---------- Step 4: payout method ---------- */
 

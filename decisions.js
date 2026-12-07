@@ -2065,7 +2065,7 @@ window.DECISIONS = [
     "area": "Visual",
     "where": "Step 2 · Add myself as an owner, Add an owner",
     "t": "The full-width add buttons have a white fill so they do not blend into the page",
-    "b": "The full-width buttons that add an owner (and the other add rows built the same way) had no fill, only a thin outline, so on the pale grey page they looked like part of the background. They now use the surface-raised-1 background token, the same white as the cards, so they lift off the page the way a card does. The outline is dashed (added 2026-11-09), to read as a place to add something rather than a finished box. The brand-coloured label and the purple-tinted hover are unchanged.",
+    "b": "The full-width buttons that add an owner (and the other add rows built the same way) had no fill, only a thin outline, so on the pale grey page they looked like part of the background. They now use the surface-raised-1 background token, the same white as the cards, so they lift off the page the way a card does. The outline is dashed (added 2026-11-09), to read as a place to add something rather than a finished box. The brand-coloured label and the purple-tinted hover are unchanged. Update, 2026-12-07 (Ryan): superseded by add-row-tertiary. The add buttons have no fill or border by default and show the light purple tertiary fill on hover.",
     "tradeoff": "The difference between white and the page grey is very small, so it is a faint lift rather than a clear button. If it still reads as flat, the next step is a stronger outline, not a coloured fill.",
     "by": "Ryan",
     "when": "2026-11-09"
@@ -3925,7 +3925,7 @@ window.DECISIONS = [
     "area": "Owners",
     "where": "Step 2, under the Add owner button, companies and non-profits",
     "t": "Step 2 ends with a checkbox where the applicant confirms they have added themselves and every required owner",
-    "b": "A required checkbox under the owner list reads \"I've added myself and every American or Canadian owner who owns 25% or more\" in Phase 1 (non-profit: \"every American or Canadian person who runs the organization\"), and drops the nationality words in Phase 2. It counts as one answer on the step, so Owners shows 97% until it is ticked and Done once it is. Save and continue still moves on without it (partial-steps-allowed), but Submit for verification stays held while step 2 is only partly done. Sole proprietors do not see it. Ryan, 2026-12-07: the applicant really has to add every owner who meets the criteria and themselves, and a tick is a further prompt to do it properly. This reverses the 2026-10-27 call in ownership-no-question that asking would add nothing. Update, 2026-12-07 (Ryan): the Phase 1 label follows the residence rule, not nationality: 'I've added myself and every owner who lives in the US or Canada and who owns 25% or more' (non-profit: 'every person who lives in the US or Canada and who runs the organization'). Phase 2 drops the residence words. Replaces the 'American or Canadian' wording in the text above.",
+    "b": "A required checkbox under the owner list reads \"I've added myself and every American or Canadian owner who owns 25% or more\" in Phase 1 (non-profit: \"every American or Canadian person who runs the organization\"), and drops the nationality words in Phase 2. It counts as one answer on the step, so Owners shows 97% until it is ticked and Done once it is. Save and continue still moves on without it (partial-steps-allowed), but Submit for verification stays held while step 2 is only partly done. Sole proprietors do not see it. Ryan, 2026-12-07: the applicant really has to add every owner who meets the criteria and themselves, and a tick is a further prompt to do it properly. This reverses the 2026-10-27 call in ownership-no-question that asking would add nothing. Update, 2026-12-07 (Ryan): the Phase 1 label follows the residence rule, not nationality: 'I've added myself and every owner who lives in the US or Canada and who owns 25% or more' (non-profit: 'every person who lives in the US or Canada and who runs the organization'). Phase 2 drops the residence words. Replaces the 'American or Canadian' wording in the text above. Update, 2026-12-07 (Ryan): the checkbox sits in its own card, not bare on the page (decision owners-confirm-card). It looked misplaced and misaligned.",
     "tradeoff": "A tick can be untrue, which was the earlier objection, and a ticked box is easy to give without checking. It is a prompt, not a control. The Phase 1 label says American or Canadian so it agrees with the nationality note (owner-region-note); the wording has not been through Compliance.",
     "by": "Ryan",
     "when": "2026-12-07"
@@ -3957,6 +3957,26 @@ window.DECISIONS = [
     "t": "The step list is always shown, on every screen width",
     "b": "Below 960px the panel still moves above the form, but the step list is no longer folded behind a Show steps button. The current-step row and the button are hidden at every width, and all the steps, with their Done marks and minutes, stay open. Ryan, 2026-12-07: on small screens the steps were hidden and should be shown at all times. This replaces step-rail-collapses-narrow (2026-11-17). Measured at 375px wide: the list is 248px tall and the form starts 436px down the page. The button and its state are still in app.js, unused.",
     "tradeoff": "This brings back the problem the fold solved: on a phone the list sits above the first question and pushes it down, from about 116px of panel to the full list. The earlier answer to Atlas audit finding 5.5 is reversed. Only checked at 375px on one step; not checked at 420px or on a tablet width.",
+    "by": "Ryan",
+    "when": "2026-12-07"
+  },
+  {
+    "id": "add-row-tertiary",
+    "area": "Owners",
+    "where": "The Add myself and Add another owner or director buttons on step 2",
+    "t": "The add buttons are the Atlas tertiary button at full width: no fill or border until hover",
+    "b": "The full-width add buttons (Add myself, Add an owner or director, Add another owner or director) lose the white fill and the dashed border. They are the Atlas tertiary Button: text only in the brand colour, with the light purple bg/brand/subtle fill across the full width on hover and press. The button keeps its 40px height. Ryan, 2026-12-07. This reverses add-row-raised-fill (2026-11-09), which gave them a white fill so they would not blend into the page.",
+    "tradeoff": "With no fill or border the button is only a purple label until hover, so it reads less like a box to press, which is what the white fill was added to fix. Not read against the Figma Button component this session; the hover fill uses the same token as the existing tertiary buttons.",
+    "by": "Ryan",
+    "when": "2026-12-07"
+  },
+  {
+    "id": "owners-confirm-card",
+    "area": "Owners",
+    "where": "Step 2, the confirmation checkbox under the Add owner button",
+    "t": "The owners confirmation checkbox sits in its own white card, the same size and edges as the owner cards",
+    "b": "The checkbox was bare on the page background, under owner cards and a text-only add button, and looked misplaced and misaligned. It now sits in a card with the owner cards' fill, 1px border, 12px radius and 24px padding, with the same left and right edges (measured 360 to 977px at desktop width). The box lines up with the owner avatars above it. It stays after the add button and before Back and Save and continue, 20px below the add button. Ryan, 2026-12-07, on Claude's recommendation.",
+    "tradeoff": "One more white box on a step that is already long when several owner forms are open, and it takes a card's worth of height for one line and a tick. The label wraps to two lines at the sidebar layout. Checked at desktop width with the error not shown; not checked at 420px, and the error text inside the card was not looked at.",
     "by": "Ryan",
     "when": "2026-12-07"
   }
