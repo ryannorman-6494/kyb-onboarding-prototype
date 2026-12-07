@@ -570,9 +570,7 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .rail-now { display: none; }
 /* The side panel moves above the step at 960px, so the owner form keeps room for a phone number in a third (decision step-rail-on-top-960). The rest of the narrow layout still starts at 760px. */
 @container content (max-width: 959px) {
-  .rail-now { display: flex; align-items: center; justify-content: space-between; gap: var(--space-gap-group); margin-bottom: var(--space-gap-related); }
-  .rail-now-text { font: var(--font-label-default); letter-spacing: var(--type-label-default-letter-spacing); color: var(--color-text-primary); min-width: 0; }
-  .rail:not(.is-open) .steps { display: none; }
+  /* The step list stays open at every width; the Show steps row is no longer used (decision step-list-always-visible, which replaces step-rail-collapses-narrow). */
   .flow-grid { grid-template-columns: minmax(0,1fr); gap: 28px; }
   .rail { position: static; max-height: none; }
 }

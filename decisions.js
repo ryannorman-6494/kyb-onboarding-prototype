@@ -3235,7 +3235,7 @@ window.DECISIONS = [
     "area": "Flow",
     "where": "The step list beside the form, on tablet and phone widths",
     "t": "On narrow screens the step list is folded away behind a Show steps button",
-    "b": "From the fifth Atlas audit report (finding 5.5), answered by Ryan on 2026-11-17: collapse it with a toggle. Below a 760px page the seven-row step list used to run full width, 414px tall, so the first question started about 750px down a tablet screen (and the same on a phone). Now the progress bar and the saved note stay, and under them one row shows the current step's name with a small Show steps button (Hide steps once open; aria-expanded and aria-controls are set). The list and Get help button are hidden until the button is pressed, and the list closes again whenever the applicant moves to another step. The rail grows from about 414px to 116px tall, and the first question moves up by about 200px at 768px wide. At and above 760px the row is never shown and the rail is exactly as before (checked at 1280px). The step number and total are not repeated in the row because the Step 3 of 7 line above the title already says them.",
+    "b": "From the fifth Atlas audit report (finding 5.5), answered by Ryan on 2026-11-17: collapse it with a toggle. Below a 760px page the seven-row step list used to run full width, 414px tall, so the first question started about 750px down a tablet screen (and the same on a phone). Now the progress bar and the saved note stay, and under them one row shows the current step's name with a small Show steps button (Hide steps once open; aria-expanded and aria-controls are set). The list and Get help button are hidden until the button is pressed, and the list closes again whenever the applicant moves to another step. The rail grows from about 414px to 116px tall, and the first question moves up by about 200px at 768px wide. At and above 760px the row is never shown and the rail is exactly as before (checked at 1280px). The step number and total are not repeated in the row because the Step 3 of 7 line above the title already says them. Update, 2026-12-07 (Ryan): superseded by step-list-always-visible. The step list is shown at every width again, and the Show steps button is hidden.",
     "tradeoff": "The other steps and their minutes or Done marks are one tap away instead of always visible, so an applicant on a phone cannot see their overall route at a glance. The folded state is a prototype decision; Atlas has no stepper to follow.",
     "by": "Ryan",
     "when": "2026-11-17"
@@ -3947,6 +3947,16 @@ window.DECISIONS = [
     "t": "Done sits below the owner's last card, outside it, with more room before a closed owner than before it",
     "b": "The Done button that closes an open owner's form is no longer inside the last sub-card. It sits on its own just below all of that owner's cards, on the left, 20px under the last card (the same gap as between the cards). The gap from Done to a closed owner card that follows is 40px, double that, so Done reads as belonging to the open owner and not the closed one. Two closed owner cards keep the 20px gap they had. Ryan, 2026-12-07: moved out of the white container so it sits just below the sections, and spaced for visual separation to avoid confusion. Checked in the browser at desktop width: 20, 40 and 20px.",
     "tradeoff": "Done is now one more element between the cards and the next person, so a long open form pushes the closed cards further down. The earlier placement inside the last card (a code comment only, never a register entry) is replaced. Not checked at 420px.",
+    "by": "Ryan",
+    "when": "2026-12-07"
+  },
+  {
+    "id": "step-list-always-visible",
+    "area": "Layout",
+    "where": "The steps panel, all screens with the progress panel, below 960px",
+    "t": "The step list is always shown, on every screen width",
+    "b": "Below 960px the panel still moves above the form, but the step list is no longer folded behind a Show steps button. The current-step row and the button are hidden at every width, and all the steps, with their Done marks and minutes, stay open. Ryan, 2026-12-07: on small screens the steps were hidden and should be shown at all times. This replaces step-rail-collapses-narrow (2026-11-17). Measured at 375px wide: the list is 248px tall and the form starts 436px down the page. The button and its state are still in app.js, unused.",
+    "tradeoff": "This brings back the problem the fold solved: on a phone the list sits above the first question and pushes it down, from about 116px of panel to the full list. The earlier answer to Atlas audit finding 5.5 is reversed. Only checked at 375px on one step; not checked at 420px or on a tablet width.",
     "by": "Ryan",
     "when": "2026-12-07"
   }
