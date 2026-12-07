@@ -1681,11 +1681,11 @@
   function whyFor(step, ca) {
     return {
       1: { t: "Why are we asking?", b: "We need to see that the " + orgWord() + " really exists and that its name, number and address all line up. Type these details as they appear on your registration.", p: ["We use these to confirm the " + orgWord() + " exists", "Typing them as they appear on your registration avoids questions later"] },
-      2: { t: "Why are we asking?", b: isNonprofit() ? "Anti-money-laundering rules mean the people who run an organization, such as directors or trustees, have to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first." : "Anti-money-laundering rules mean anyone controlling 25% or more of a business has to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first, even if you own less than 25%.", p: [(isNonprofit() ? "" : (ca ? "SIN" : "SSN") + " and ") + "ID numbers go straight to Trulioo, our verification partner", "Never stored on Xplor systems, never visible to Xplor staff", "Owners can fill in their own part by link, so you're never blocked"] },
+      2: { t: "Why are we asking?", b: isNonprofit() ? "Anti-money-laundering rules mean the people who run an organization, such as directors or trustees, have to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first." : "Anti-money-laundering rules mean anyone controlling 25% or more of a business has to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first, even if you own less than 25%.", p: [(isNonprofit() ? "" : (ca ? "SIN" : "SSN") + " and ") + "ID numbers go straight to our verification partner", "Never stored on Xplor systems, never visible to Xplor staff", "Owners can fill in their own part by link, so you're never blocked"] },
       3: { t: "Why are we asking?", b: "This isn't a credit check. Your answers help us see what a normal day looks like for you.", p: ["Best guesses are expected, and nothing here is a commitment", "Telling us the history now is faster than us finding it later", "None of it changes the rate you pay"] },
-      4: { t: "Why are we asking?", b: ca ? "This is the account your payouts are paid into. A Canadian bank account can't be checked automatically, so we ask for proof of it here and a person checks it after you submit." : "This is the account your payouts are paid into. Trulioo, our verification partner, checks it after you submit, so your payouts go where they should.", p: ["You can change this account later", "Extra accounts are optional and can be added after approval"] },
+      4: { t: "Why are we asking?", b: ca ? "This is the account your payouts are paid into. A Canadian bank account can't be checked automatically, so we ask for proof of it here and a person checks it after you submit." : "This is the account your payouts are paid into. Our verification partner checks it after you submit, so your payouts go where they should.", p: ["You can change this account later", "Extra accounts are optional and can be added after approval"] },
       5: { t: "Why are we asking?", b: "Card networks and regulators require these exact questions on every application. If you answer yes to any of them, a person reviews your application.", p: ["Consents shown here are not credit checks", "None of this affects your personal credit score", "You can explain anything in your own words"] },
-      6: { t: "Why are we asking?", b: "Documents are one way Trulioo, our verification partner, can confirm the details you've given. They're optional, so you can submit without them.", p: ["Stored encrypted", "Shared only with your verification partner", "Swap out or delete any file before you submit"] },
+      6: { t: "Why are we asking?", b: "Documents are one way our verification partner can confirm the details you've given. They're optional, so you can submit without them.", p: ["Stored encrypted", "Shared only with your verification partner", "Swap out or delete any file before you submit"] },
       7: { t: "What gets sent", b: "One package: your " + orgWord() + " record, the identity and sanctions checks we've already run, " + (isNonprofit() ? "who runs the organization" : "ownership") + ", bank verification, your declarations and the signed agreement.", p: ["Anything missing comes back as one clear request", "A signed copy of the agreement is emailed to you"] }
     }[step];
   }
@@ -1822,7 +1822,7 @@
       // Review and sign waits until every earlier step is complete, so nobody signs off an incomplete application (decision docusign-sign-needs-complete-application).
       signHold: gaps.map((n) => "Step " + stepNo(n) + ", " + stepName(STEPS[n - 1]) + ", is only partly done"),
       nextLabel: st.step === 7 ? "Submit for verification" : "Save and continue",
-      submitNote: "We send one complete package to Trulioo, our verification partner, when you submit.",
+      submitNote: "We send one complete package to our verification partner when you submit.",
       saveProgressNote: isWelcome ? "You haven't started yet, so there's nothing to lose." : "Last saved on step " + st.step + ", a moment ago.",
       // The ownership card shows how many owners are listed, and All listed only once the shares pass 75% (decision ownership-no-question). Nothing asks whether anyone is missing.
       ownersOver100: ownedPct > 100,
@@ -1877,7 +1877,9 @@
     return html`<div class="field-meta">${f.why && trig(f.id, "help", "Why we ask", f.why)}</div>`;
   }
   // Draft wording, not reviewed by security (see decision encrypted-lock-tooltip).
-  const ENCRYPTED_NOTE = "We encrypt this number as it travels and while it's stored. Once you leave the field only the last four characters show, and you can choose to show or hide the rest. It goes to Trulioo, our verification partner, to check who you are.";
+  // Bank fields check the account, not the person (decision encrypted-lock-tooltip, update 2026-12-07). No vendor is named.
+  const ENCRYPTED_NOTE_BANK = "We encrypt this number as it travels and while it's stored. Once you leave the field only the last four characters show, and you can choose to show or hide the rest. It goes to our verification partner so we can check the account is yours.";
+  const ENCRYPTED_NOTE = "We encrypt this number as it travels and while it's stored. Once you leave the field only the last four characters show, and you can choose to show or hide the rest. It goes to our verification partner to check who you are.";
 
   // The step 1 business lookup (decision business-lookup-typeahead). The typed text goes only to the fixed list above; nothing leaves the page.
   let findTimer = 0;
@@ -2162,7 +2164,7 @@
         const encOpen = () => setState({ fieldWhy: encKey });
         const encClose = () => { if (state.fieldWhy === encKey) setState({ fieldWhy: "" }); };
         // The padlock inside the field opens the Encrypted note on hover or focus (decision encrypted-lock-tooltip).
-        const lock = html`<span class="lock-wrap" data-mouseenter="${on(encOpen)}" data-mouseleave="${on(encClose)}"><button type="button" class="lock-trigger" aria-label="Encrypted: what this means" aria-expanded="${String(state.fieldWhy === encKey)}" data-click="${on(encOpen)}" data-focus="${on(encOpen)}" data-blur="${on(encClose)}">${icon("lock", 16)}</button>${state.fieldWhy === encKey && html`<span class="field-why-pop lock-pop" role="note"><span class="field-why-body">${ENCRYPTED_NOTE}</span></span>`}</span>`;
+        const lock = html`<span class="lock-wrap" data-mouseenter="${on(encOpen)}" data-mouseleave="${on(encClose)}"><button type="button" class="lock-trigger" aria-label="Encrypted: what this means" aria-expanded="${String(state.fieldWhy === encKey)}" data-click="${on(encOpen)}" data-focus="${on(encOpen)}" data-blur="${on(encClose)}">${icon("lock", 16)}</button>${state.fieldWhy === encKey && html`<span class="field-why-pop lock-pop" role="note"><span class="field-why-body">${BANK_KEYS.some((k) => f.id.endsWith(k)) ? ENCRYPTED_NOTE_BANK : ENCRYPTED_NOTE}</span></span>`}</span>`;
         control = html`<div class="affix affix--secure${f.locked ? " is-locked" : ""}">${lock}<input id="${id}"${attr("class=\"masked-edit\"", dots)} value="${editing ? f.value : maskValue(f.value, f.maskShort)}" placeholder="${f.placeholder}" autocomplete="off" spellcheck="false"${attr("readonly", !editing)}${attr("disabled", f.locked)}${described} data-input="${onInput}" data-focus="${on(() => { if (f.value !== "" && !state.revealed[f.id]) setState({ editMasked: f.id }); })}" data-blur="${on(() => { if (state.editMasked === f.id) setState({ editMasked: "" }); schedule(); })}">${f.value !== "" && !f.locked && html`<button type="button" class="btn-link" aria-controls="${id}" aria-label="${(f.revealed ? "Hide " : "Show ") + f.label}" data-click="${on(() => toggleReveal(f.id))}">${f.revealed ? "Hide" : "Show"}</button>`}</div>`;
         break;
       }
@@ -2350,7 +2352,7 @@
     const need = (ic, title, body) => html`<div class="need"><span class="icon-tile">${icon(ic, 18)}</span><div><div class="need-title">${title}</div><div class="need-body">${body}</div></div></div>`;
     // "What we do with your information" sits at the end of the description, as hoverable text with a question icon, the same way "Why are we asking?" does on a step (decision welcome-help-and-info-in-header).
     const openInfo = () => setState({ infoOpen: true });
-    const infoNote = html`<span class="why-wrap" data-mouseenter="${on(openInfo)}" data-mouseleave="${on(() => setState({ infoOpen: false }))}"><button type="button" class="why-trigger" aria-expanded="${String(state.infoOpen)}" data-click="${on(openInfo)}" data-blur="${on(() => setState({ infoOpen: false }))}">What we do with your information${icon("help", 15, "i-accent")}</button>${state.infoOpen && html`<span class="why-pop" data-key="info-pop" role="note"><span class="why-pop-body"><span class="why-points">${["We encrypt your information as it travels and while it's stored.", "We protect tax and national ID numbers, so Xplor staff can't read them.", "Trulioo, our verification partner, runs the identity checks.", "We only use it to verify you, never for marketing.", "We save your progress after every field."].map((t) => html`<span class="why-point">${icon("check", 14, "i-b i-ok")}<span>${t}</span></span>`)}</span></span></span>`}</span>`;
+    const infoNote = html`<span class="why-wrap" data-mouseenter="${on(openInfo)}" data-mouseleave="${on(() => setState({ infoOpen: false }))}"><button type="button" class="why-trigger" aria-expanded="${String(state.infoOpen)}" data-click="${on(openInfo)}" data-blur="${on(() => setState({ infoOpen: false }))}">What we do with your information${icon("help", 15, "i-accent")}</button>${state.infoOpen && html`<span class="why-pop" data-key="info-pop" role="note"><span class="why-pop-body"><span class="why-points">${["We encrypt your information as it travels and while it's stored.", "We protect tax and national ID numbers, so Xplor staff can't read them.", "Our verification partner runs the identity checks.", "We only use it to verify you, never for marketing.", "We save your progress after every field."].map((t) => html`<span class="why-point">${icon("check", 14, "i-b i-ok")}<span>${t}</span></span>`)}</span></span></span>`}</span>`;
     return html`<div class="welcome" data-key="welcome">
   <div class="welcome-inner">
     <div class="welcome-title-row"><h1 class="welcome-title">Let's get you set up to take payments${pin("step-count-7")}</h1><span class="tag tag--green">${icon("bolt", 13)}Faster approval</span></div>
@@ -2738,6 +2740,8 @@
     const addLabel = isNonprofit() ? (v.owners.length ? "Add another director or trustee" : "Add a director or trustee") : (v.owners.length ? "Add another owner or director" : "Add an owner or director");
     return html`${isCompany() && v.ownersOver100 && html`<div data-key="s2-total"${ERR.ownership ? html` data-error="1"` : ""}>${errView("ownership")}</div>`}
 <div class="stack" data-key="s2-owners">
+  ${!isSole() && html`<div class="callout callout--warning callout--card" data-key="owner-missing-warning" role="note">${icon("alert", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${isNonprofit() ? "Add everyone who runs the organization" : "Add every owner who owns 25% or more"}</strong><span>${isNonprofit() ? "If anyone is missing, your application takes much longer to approve." : "If an owner is missing, your application takes much longer to approve."}</span></div></div></div>`}
+  ${!isSole() && !invitesOn() && html`<div class="callout" data-key="owner-region-note" role="note">${icon("info", 16)}<span>${isNonprofit() ? "If anyone who runs the organization has a nationality other than American or Canadian, you don't need to add them for now. We can only accept American and Canadian people at the moment." : "If an owner has a nationality other than American or Canadian, you don't need to add them for now. We can only accept American and Canadian owners at the moment."}</span></div>`}
   ${v.owners.map((o) => ownerView(o))}
   ${errView("owners")}
   ${!isSole() && !v.owners.some((o) => o.self) && html`<button type="button" class="add-row" data-key="add-self" data-click="${on(() => { const me = selfOwner(state.owners); setState({ owners: state.owners.concat([me]), openOwner: me.id }); })}">${icon("user", 16)}Add myself</button>`}
@@ -2875,7 +2879,7 @@
         ]],
         ["9. Privacy policy: what we collect", "The business, ownership and identity details you give us in this application, and the documents you upload."],
         ["10. Privacy policy: how it is used", "To verify your business, meet card network and anti-money-laundering requirements, and run your account."],
-        ["11. Privacy policy: who sees it", "Trulioo, our verification partner, and the card networks, where the rules require it. Files are stored encrypted."]
+        ["11. Privacy policy: who sees it", "Our verification partner and the card networks, where the rules require it. Files are stored encrypted."]
       ]
     }
   };
@@ -3156,7 +3160,7 @@
     return html`<section class="next-panel is-open" data-key="s7-next" aria-labelledby="next-h">
   <h2 class="next-head" id="next-h">What happens next</h2>
   <ol class="next-grid" id="next-body">
-    <li class="next-item is-on"><span class="next-num">1</span><div><div class="next-title">Sent to Trulioo</div><div class="next-body">${v.submitNote}</div></div></li>
+    <li class="next-item is-on"><span class="next-num">1</span><div><div class="next-title">Sent to our verification partner</div><div class="next-body">${v.submitNote}</div></div></li>
     <li class="next-item"><span class="next-num">2</span><div><div class="next-title">Checks run</div><div class="next-body">You can close this window, and we'll email you.</div></div></li>
     <li class="next-item"><span class="next-num">3</span><div><div class="next-title">Start taking payments</div><div class="next-body">Your first payout lands the next business day after your first sale.</div></div></li>
   </ol>
@@ -3531,7 +3535,7 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
   <div class="need-list">
     ${need("user", "Your personal details", "Your name, date of birth, home address, email and phone number.")}
     ${need("file", "A photo ID", "A passport or driver's " + licWord() + ". You can take the photo on your phone.")}
-    ${need("shield", "Why we ask", (isNonprofit() ? "To confirm who runs the organization. " : "To confirm who owns the business. ") + "The details go to Trulioo, our verification partner, like the rest of the application.")}
+    ${need("shield", "Why we ask", (isNonprofit() ? "To confirm who runs the organization. " : "To confirm who owns the business. ") + "The details go to our verification partner, like the rest of the application.")}
   </div>
   <div class="actions">
     <button type="button" class="btn btn-outline btn-lg" data-click="${on(() => showToast("No problem. Forward the email to the right person, or tell whoever sent it."))}">I'm not the right person</button>
