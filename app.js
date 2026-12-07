@@ -1317,6 +1317,20 @@
   function minutesLeft() {
     return stepsShown().reduce((x, st) => x + stepMinutesLeft(st.n), 0);
   }
+  // The welcome page quotes the figure the applicant will actually see when they land on step 1
+  // (decision welcome-minutes-match-step-1, Ryan 2026-12-02). Choosing the business type on the
+  // screen between the two adds the applicant's own owner card, which settles five of step 2's
+  // answers and drops that step from four minutes to three. Without this the welcome page promised
+  // fifteen minutes and step 1 then said fourteen. Company is assumed, since the type is not chosen
+  // yet, so a sole proprietor or non-profit sees a different figure on step 1 -- which is why the
+  // line says "about". This mirrors the company branch of chooseBizType; keep the two in step.
+  function minutesLeftFromWelcome() {
+    if (state.bizType) return minutesLeft();
+    const t = state.bizType, o = state.owners;
+    state.bizType = "company";
+    state.owners = ownerGridNew() && !o.some((x) => x.self) ? o.concat([selfOwner(o)]) : o;
+    try { return minutesLeft(); } finally { state.bizType = t; state.owners = o; }
+  }
   // Minutes beside a step in the list (decision time-per-field-step-list): the same figure, for that step alone.
   const stepMinutes = (n) => Math.max(1, stepMinutesLeft(n)) + " min";
   function stepCount(step) {
@@ -1669,7 +1683,7 @@
       1: { t: "Why are we asking?", b: "We need to see that the " + orgWord() + " really exists and that its name, number and address all line up. Type these details as they appear on your registration.", p: ["We use these to confirm the " + orgWord() + " exists", "Typing them as they appear on your registration avoids questions later"] },
       2: { t: "Why are we asking?", b: isNonprofit() ? "Anti-money-laundering rules mean the people who run an organization, such as directors or trustees, have to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first." : "Anti-money-laundering rules mean anyone controlling 25% or more of a business has to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first, even if you own less than 25%.", p: [(isNonprofit() ? "" : (ca ? "SIN" : "SSN") + " and ") + "ID numbers go straight to Trulioo, our verification partner", "Never stored on Xplor systems, never visible to Xplor staff", "Owners can fill in their own part by link, so you're never blocked"] },
       3: { t: "Why are we asking?", b: "This isn't a credit check. Your answers help us see what a normal day looks like for you.", p: ["Best guesses are expected, and nothing here is a commitment", "Telling us the history now is faster than us finding it later", "None of it changes the rate you pay"] },
-      4: { t: "Why are we asking?", b: ca ? "This is the account your payouts are paid into. A Canadian bank account can't be checked automatically, so we ask for proof of it here and a person checks it after you submit." : "This is the account your payouts are paid into. Trulioo, our verification partner, checks it after you submit, so your payouts go where they should.", p: ["We may take fees, chargebacks and refunds from it", "You can change this account later", "Extra accounts are optional and can be added after approval"] },
+      4: { t: "Why are we asking?", b: ca ? "This is the account your payouts are paid into. A Canadian bank account can't be checked automatically, so we ask for proof of it here and a person checks it after you submit." : "This is the account your payouts are paid into. Trulioo, our verification partner, checks it after you submit, so your payouts go where they should.", p: ["You can change this account later", "Extra accounts are optional and can be added after approval"] },
       5: { t: "Why are we asking?", b: "Card networks and regulators require these exact questions on every application. If you answer yes to any of them, a person reviews your application.", p: ["Consents shown here are not credit checks", "None of this affects your personal credit score", "You can explain anything in your own words"] },
       6: { t: "Why are we asking?", b: "Documents are one way Trulioo, our verification partner, can confirm the details you've given. They're optional, so you can submit without them.", p: ["Stored encrypted", "Shared only with your verification partner", "Swap out or delete any file before you submit"] },
       7: { t: "What gets sent", b: "One package: your " + orgWord() + " record, the identity and sanctions checks we've already run, " + (isNonprofit() ? "who runs the organization" : "ownership") + ", bank verification, your declarations and the signed agreement.", p: ["Anything missing comes back as one clear request", "A signed copy of the agreement is emailed to you"] }
@@ -1875,7 +1889,7 @@
     };
     if (state.findPicked) {
       const x = state.findPicked;
-      return html`<div class="callout callout--positive find-picked" role="status" data-key="find-picked">${icon("circle-check", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${x.name}</strong><span>${x.address}.${x.reg ? " Registration number " + x.reg + "." : ""} We filled in the name and address below. Check they match your registration.</span></div><div class="callout-actions"><button type="button" class="btn btn-outline btn-small" data-click="${on(reset)}">Search again</button></div></div></div>`;
+      return html`<div class="callout callout--positive find-picked" role="status" data-key="find-picked">${icon("circle-check", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${x.name}</strong><span>${x.address}.${x.reg ? " Registration number " + x.reg + "." : ""} ${isCa() ? "We filled in the name, address and province of incorporation below. Check they match your registration." : "We filled in the name and address below. Check they match your registration."}</span></div><div class="callout-actions"><button type="button" class="btn btn-outline btn-small" data-click="${on(reset)}">Search again</button></div></div></div>`;
     }
     if (state.findManual) {
       return html`<p class="small-note find-manual-note" data-key="find-manual">You're entering your details yourself. <button type="button" class="btn-link" data-click="${on(reset)}">Search for my business instead</button></p>`;
@@ -1893,10 +1907,15 @@
     const focusLater = (find) => setTimeout(() => { const el = find(); if (el) el.focus(); }, 60);
     const manual = () => { setState({ findManual: true, findRevealed: true, findOpen: false }); focusLater(() => document.getElementById("f-legalName")); };
     const pick = (x) => {
-      // Fills the legal name and the registered address and opens the address boxes so the parts can be checked. Nothing else is filled in.
+      // Fills the legal name and the registered address and opens the address boxes so the parts can be checked.
+      // In Canada the Business Search result also carries the jurisdiction of incorporation, so the province of
+      // incorporation is filled from it rather than typed again (decision ca-province-prefilled, Ryan 2026-12-02).
+      // The US KYB Prefill result carries no jurisdiction, and a US business can be incorporated in a state it has no
+      // address in, so nothing is filled there. The applicant can still change the province.
+      const provName = isCa() && x.prov ? (CA_REGIONS.find((r) => r[0] === x.prov) || [])[1] || "" : "";
       setState((s) => ({
         findPicked: x, findRevealed: true, findOpen: false, findQ: "", findSearched: "", findResults: [], findBusy: false,
-        a: Object.assign({}, s.a, { legalName: x.name, regAddress: x.address }),
+        a: Object.assign({}, s.a, { legalName: x.name, regAddress: x.address }, provName ? { stateInc: provName } : {}),
         addrParts: Object.assign({}, s.addrParts, { regAddress: addrParse(x.address) }),
         addrManual: Object.assign({}, s.addrManual, { regAddress: true }),
         addrQ: Object.assign({}, s.addrQ, { regAddress: "" })
@@ -2335,7 +2354,7 @@
     return html`<div class="welcome" data-key="welcome">
   <div class="welcome-inner">
     <div class="welcome-title-row"><h1 class="welcome-title">Let's get you set up to take payments${pin("step-count-7")}</h1><span class="tag tag--green">${icon("bolt", 13)}Faster approval</span></div>
-    <p class="welcome-lede">We'll walk you through ${NUMBER_WORDS[stepTotal()].toLowerCase()} steps. It takes about ${minutesLeft()} ${minutesLeft() === 1 ? "minute" : "minutes"}, and you can stop and pick up right where you left off.${pin("welcome-length")} ${infoNote}</p>
+    <p class="welcome-lede">We'll walk you through ${NUMBER_WORDS[stepTotal()].toLowerCase()} steps. It takes about ${minutesLeftFromWelcome()} ${minutesLeftFromWelcome() === 1 ? "minute" : "minutes"}, and you can stop and pick up right where you left off.${pin("welcome-length")} ${infoNote}</p>
     <div class="need-bar">
       <h2 class="need-head">What you'll need</h2>
     </div>
@@ -3214,7 +3233,7 @@
     ${state.askedMore ? html`<li class="tl-item"><span class="tl-dot tl-dot--active"><span class="tl-spinner" aria-hidden="true"></span></span><div class="tl-body"><div class="tl-title">Waiting for your reply</div><div class="tl-note">We've emailed you what we need. Reply to that email, attaching any files, and we'll carry on the checks from there.</div></div></li>` : html`<li class="tl-item"><span class="tl-dot tl-dot--active"><span class="tl-spinner" aria-hidden="true"></span></span><div class="tl-body"><div class="tl-title">${waits.length ? "Checks started, waiting on the rest" : "Checks and review running"}</div><div class="tl-note">${waits.length ? "We can finish the checks once what's still owed is in · " : ""}${v.checkNote}</div></div></li>`}
     <li class="tl-item"><span class="tl-dot tl-dot--todo"></span><div class="tl-body"><div class="tl-title tl-title--muted">Decision</div><div class="tl-note">${waits.length ? "After the last item arrives · we'll email you" : "We'll email you"}</div></div></li>
   </ol>
-  ${state.askedMore ? html`<p class="hero-callout" data-key="asked-callout">We've sent you an email asking for more information. Check your inbox and reply to it to speed things up. If you can't find it, look in your spam or junk folder.</p>` : waits.length ? html`<p class="hero-callout">We can make your decision as soon as everything below is in. Add it whenever you're ready.</p>` : html`<p class="hero-callout">There's nothing else for you to do right now. If we have a question, we'll send you an email. Reply to it and we'll carry on from there.</p>`}
+  ${state.askedMore ? html`<p class="hero-callout" data-key="asked-callout">We've sent you an email asking for more information. Check your inbox and reply to it to speed things up. If you can't find it, look in your spam or junk folder.</p>` : waits.length ? html`<p class="hero-callout">We can make your decision as soon as everything below is in. Add it whenever you're ready.</p>` : html`<p class="hero-callout">There's nothing else for you to do right now. ${invitesOn() ? "If we have a question, we'll send you an email. Reply to it and we'll carry on from there." : "If we have a question, we'll email you, and you'll answer it here."}</p>`}
 </section>
 ${v.invitedOwners.length ? html`<div class="stack" data-key="submitted-invited">${v.invitedOwners.map((o) => html`<section class="card card--p20 doc is-later" data-key="owner-wait-${o.id}">
   <div class="doc-row">
