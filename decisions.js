@@ -3979,6 +3979,26 @@ window.DECISIONS = [
     "tradeoff": "One more white box on a step that is already long when several owner forms are open, and it takes a card's worth of height for one line and a tick. The label wraps to two lines at the sidebar layout. Checked at desktop width with the error not shown; not checked at 420px, and the error text inside the card was not looked at.",
     "by": "Ryan",
     "when": "2026-12-07"
+  },
+  {
+    "id": "returning-steps-reachable",
+    "area": "Flow",
+    "where": "Left column · returning visit",
+    "t": "On a returning visit, any step that reads Done can be opened from the left column",
+    "b": "The returning link lands on step 4, and the left column used to unlock only steps opened during the visit, so step 5 read Done from the saved answers but could not be opened. Now every step with nothing left to answer is reachable on arrival. Steps not finished and not opened (step 6) stay locked, as partial-steps-allowed says. Ryan noticed this on 2026-12-08.",
+    "tradeoff": "A returning applicant can jump ahead over step 4 to a Done step, so the left column and the steps no longer always run in order.",
+    "by": "Ryan",
+    "when": "2026-12-08"
+  },
+  {
+    "id": "marketplace-hint-no-follow-up",
+    "area": "Flow",
+    "where": "Step 3 · Do you take payments on behalf of other businesses?",
+    "t": "The hint no longer promises more questions when the answer is Yes",
+    "b": "The hint ended with 'If you say yes, we have to ask for more details', but the prototype asks nothing after Yes, so the sentence was removed on 2026-12-08 (Ryan chose to drop it). The question's examples stay. What Xplor needs to ask a business that takes payments for others is still undecided; add the follow-up questions here when it is.",
+    "tradeoff": "A Yes answer is stored with no follow-up, so the real product will need that step added, and the prototype hides that gap from testers.",
+    "by": "Ryan",
+    "when": "2026-12-08"
   }
 ];
 

@@ -850,6 +850,8 @@
     resetData();
     if (ctx.link === LINKS.returning) {
       setState({ screen: "flow", step: 4 });
+      // The saved answers already cover later steps, so any step that reads Done can be reached from the left column straight away, not only the ones opened this visit (decision returning-steps-reachable).
+      stepsShown().forEach((s) => { if (s.n > state.maxStep && stepMinutesLeft(s.n) === 0) state.maxStep = s.n; });
       showToast("Welcome back", "Your answers are saved.");
       return;
     }
@@ -1613,7 +1615,7 @@
           ecomOn ? fld("ecomUrl", isNonprofit() ? "Website or app where people pay" : "Website or app where customers pay", "text", { half: true, conditional: true, dflt: a.website && a.website !== NO_WEBSITE ? a.website : "", placeholder: isNonprofit() ? "yourorganization.org/donate" : "yourbusiness.com/shop" }) : null,
           fld("recurring", isNonprofit() ? "Recurring donations or memberships?" : "Recurring billing or subscriptions?", "yn"),
           fld("trial", "Free trial or deferred billing?", "yn"),
-          fld("marketplace", isNonprofit() ? "Do you take payments on behalf of other organizations?" : "Do you take payments on behalf of other businesses?", "yn", { span: true, hint: (isNonprofit() ? "For example, chapters, member groups or fundraisers collecting through you." : "For example, contractors or instructors who invoice through you.") + " If you say yes, we have to ask for more details." }),
+          fld("marketplace", isNonprofit() ? "Do you take payments on behalf of other organizations?" : "Do you take payments on behalf of other businesses?", "yn", { span: true, hint: (isNonprofit() ? "For example, chapters, member groups or fundraisers collecting through you." : "For example, contractors or instructors who invoice through you.") }),
           fld("international", isNonprofit() ? "Do you take payments from outside " + (ca ? "Canada" : "the US") + "?" : "Do you sell outside " + (ca ? "Canada" : "the US") + "?", "yn"),
           a.international === "yes" ? fld("countries", isNonprofit() ? "Countries payments come from" : "Countries sold to", "multi", { conditional: true, span: true, placeholder: "Search for a country" }) : null,
           fld("refundPolicy", "Refund or return policy URL", "text", { span: true, optional: true, placeholder: isNonprofit() ? "yourorganization.org/refunds" : "yourbusiness.com/refunds", hint: "A clear policy helps if a customer disputes a payment. Leave it blank if you don't have one." })
