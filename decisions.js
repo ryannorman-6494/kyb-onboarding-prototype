@@ -401,7 +401,7 @@ window.DECISIONS = [
     "area": "Trust",
     "where": "Step 2, step 6 and welcome",
     "t": "Give a reason beside each sensitive request and say what documents are coming",
-    "b": "A wary tester stopped at the photo ID request because the welcome page never mentioned it and the only explanation named an unnamed partner. The ID number, the SSN or SIN and the photo ID row now each start with a one-line reason, the welcome page lists the documents needed at step 6, and its “owners” card now covers people who run an organization too. The verification partner is named in every place it appears (Trulioo, on Ryan's word), so there is a name to look up.",
+    "b": "A wary tester stopped at the photo ID request because the welcome page never mentioned it and the only explanation named an unnamed partner. The ID number, the SSN or SIN and the photo ID row now each start with a one-line reason, the welcome page lists the documents needed at step 6, and its “owners” card now covers people who run an organization too. The verification partner is named in every place it appears (Trulioo, on Ryan's word), so there is a name to look up. Update, 2026-12-07 (Ryan): reversed in part. Trulioo is no longer named in any applicant-facing text; every place that named it now says 'our verification partner' (recorded on encrypted-lock-tooltip). The reason lines beside the sensitive requests stay.",
     "tradeoff": "More words beside already dense fields. The security claims repeated here (never stored, sent straight to the partner) are existing copy and have not been verified.",
     "by": "Claude",
     "when": "2026-10-05"
