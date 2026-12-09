@@ -155,13 +155,7 @@
       lead: "What to do",
       accept: ["Remove the security freeze on {first}'s credit report at Experian, TransUnion and Equifax", "Then tell us here, and we'll carry on with the check"]
     },
-    {
-      id: "alert", person: true, name: "Credit Security Alert",
-      title: "A quick chat with our underwriting team",
-      why: "A security alert on {name}'s credit report means we need to talk with them before we can go on.",
-      lead: "What happens next",
-      accept: ["There's nothing for you to send", "Our underwriting team will get in touch with {first}"]
-    },
+    // Credit Security Alert is not a request in the application: underwriting contacts the person directly, so there is no card, no screen and no option here (decision credit-alert-not-a-request).
     {
       id: "cosigner", slice: "2", person: true, name: "Insufficient Credit",
       title: "Add a co-signer",
@@ -838,6 +832,8 @@
   });
   // The value stored in the website answer when the applicant says they have no website.
   const NO_WEBSITE = "N/A";
+  // A web address: optional http:// or https://, then a name, one or more dots, an ending of two or more letters, and an optional port, path or query. No spaces anywhere.
+  const WEB_OK = /^(https?:\/\/)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(:\d{1,5})?([/?#]\S*)?$/i;
   // The value stored in an owner's SSN or SIN answer when they have none: all zeros in the usual layout for the country.
   const noNatIdValue = () => (isCa() ? "000 000 000" : "000-00-0000");
   const go = (screen, step) => setState({ screen, step: step || state.step, saveOpen: false });
@@ -1193,6 +1189,8 @@
   function fieldError(f) {
     // The EIN or business number is checked whenever something is typed, even for a sole proprietor, where it is optional.
     if (f.id === "ein" && !f.disabled && String(f.value).trim()) { const p = einProblem(f.value); if (p) return p; }
+    // A website has to look like an address: no spaces, a name, a dot and an ending of two or more letters, with an optional https:// in front. N/A is what the "I don't have a website" tick stores, so it passes (decision website-format-check).
+    if ((f.id === "website" || f.id === "ecomUrl") && !f.disabled && String(f.value).trim() && String(f.value).trim() !== NO_WEBSITE && !WEB_OK.test(String(f.value).trim())) return "Enter a website address like " + (isNonprofit() ? "yourorganization.org" : "yourbusiness.com") + ".";
     if (!f.required || f.disabled) return "";
     const v = f.value;
     if (f.kind === "check") return v === true ? "" : "Tick this to finish this step.";
@@ -1224,6 +1222,8 @@
       if (key === "pct" && selfOwner && n <= 0) return "Enter the share you own, even if it's under 25%.";
       if (key === "pct" && !selfOwner && n < 25) return "Enter 25 or more. We need owners who hold 25% or more.";
     }
+    // A percentage field takes a number from 0 to 100; the % sign is drawn for the applicant, so they never type it (decision percent-fields-fixed-sign).
+    if (f.kind === "percent") { const n = parseFloat(v); if (!isFinite(n) || n < 0 || n > 100) return "Enter a number from 0 to 100."; }
     if (f.kind === "currency" && !(parseFloat(String(v).replace(/,/g, "")) > 0)) return "Enter an amount greater than zero.";
     // The biggest single sale cannot be smaller than the average one. Only checked once both amounts are in.
     if (f.id === "maxTicket") {
@@ -1337,7 +1337,11 @@
     try { return minutesLeft(); } finally { state.bizType = t; state.owners = o; }
   }
   // Minutes beside a step in the list (decision time-per-field-step-list): the same figure, for that step alone.
-  const stepMinutes = (n) => Math.max(1, stepMinutesLeft(n)) + " min";
+  // When everything left adds up to under a minute (usually just the agreement, 15 seconds), the figures are in seconds, so the applicant sees how close the end is rather than a "1 min" floor (decision progress-counts-answers).
+  const stepSecondsLeft = (n) => { const c = stepCount(n); return Math.max(0, c.total - c.done) * SECONDS_PER_ANSWER; };
+  const secondsLeft = () => stepsShown().reduce((x, st) => x + stepSecondsLeft(st.n), 0);
+  const justSeconds = () => { const t = secondsLeft(); return t > 0 && t < 60; };
+  const stepMinutes = (n) => justSeconds() ? stepSecondsLeft(n) + " sec" : Math.max(1, stepMinutesLeft(n)) + " min";
   function stepCount(step) {
     const tally = { total: 0, done: 0 };
     const complete = !Object.keys(stepErrors(step, false, tally)).length;
@@ -1607,7 +1611,7 @@
           fld("maxTicket", "Largest single payment", "currency", { placeholder: "1,200", hint: isNonprofit() ? "Your largest single payment or donation, even if it only happens now and then." : "Your largest single payment, even if it only happens now and then." }),
           fld("prior", "Have you accepted card payments before?", "yn", { span: true }),
           a.prior === "yes" ? fld("priorName", "Prior processor name", "text", { conditional: true, placeholder: "For example, Square, Stripe" }) : null,
-          a.prior === "yes" ? fld("priorCbRatio", "Chargeback ratio at prior processor", "mono", { conditional: true, placeholder: "0.4%" }) : null
+          a.prior === "yes" ? fld("priorCbRatio", "Chargeback ratio at prior processor", "percent", { conditional: true, placeholder: "0.4" }) : null
         ], { pinId: "underwriting-plain" }),
         card("s3-sell", isNonprofit() ? "How you take payments" : "How you sell", "", [
           fld("channel", isNonprofit() ? "How do people pay you?" : "How do customers pay you?", "select", { placeholder: "Choose one", options: ["In-person", "E-commerce (online)", "In-person and e-commerce", "Mobile", "Phone / mail order (MOTO)"] }),
@@ -1739,7 +1743,9 @@
     const cur = STEPS[st.step - 1];
     const progStep = st.editing ? 7 : st.step;
     // The bar is the average of the shown steps' own percentages; a step not yet opened counts as nothing (decision step-percent-done).
-    const pct = isStatus ? 100 : Math.round(stepsShown().reduce((x, s) => x + (s.n <= Math.max(st.maxStep, st.step) ? stepPct(s.n) : 0), 0) / stepTotal());
+    // Every answer counts the same, the agreement's signature as one answer like the rest (decision progress-counts-answers), so a person who has only the signature left sees 99%, not the share of steps opened. A step not yet opened still counts as nothing done. It reads 100 only when nothing is left.
+    const tallyAll = stepsShown().reduce((x, s) => { const c = stepCount(s.n); return { total: x.total + c.total, done: x.done + (s.n <= Math.max(st.maxStep, st.step) ? c.done : 0) }; }, { total: 0, done: 0 });
+    const pct = isStatus ? 100 : (tallyAll.total ? (tallyAll.done >= tallyAll.total ? 100 : Math.min(99, Math.round((tallyAll.done / tallyAll.total) * 100))) : 0);
     const owners = st.owners.map((o) => Object.assign({}, o, ownerInfo(o)));
     const ownedPct = owners.reduce((x, o) => x + o.pct, 0);
     // Nobody is owed after submit: the documents step and the last step do not pass until every owner's details and ID are in, including invited owners (decision invite-no-exemption).
@@ -1798,13 +1804,13 @@
       why: whyFor(st.step, ca),
       signatoryName, signatoryTitle,
       needRegistration: (ca ? "Your CRA business number, plus the legal name, registered address and registration date as they appear on your registration." : "Your EIN, plus the legal name, registered address and incorporation details as they appear on your registration.") + " You'll also choose your merchant category from a short list.",
-      needIds: "You, as the person filling out this application, and owners with 25% or more (or directors and trustees, for a non-profit)" + (invitesOn() ? " and whoever signs" : "") + ": their title, " + (ca ? "a driver's licence or passport and a SIN. For a non-profit or government body, we need each person's title, address and a driver's licence or passport." : "a driver's license or passport and an SSN. For a non-profit or government body, we need each person's title, address and a driver's license or passport.") + (invitesOn() ? " If it's easier, they can fill in their own details." : " You fill this in for everyone, so have it all ready."),
+      needIds: "You, as the person filling out this application, and owners with 25% or more (or directors and trustees, for a non-profit)" + (invitesOn() ? " and whoever signs" : "") + ": their title, " + (ca ? "a driver's licence or passport and a SIN." : "a driver's license or passport and an SSN.") + (invitesOn() ? " If it's easier, they can fill in their own details." : " You fill this in for everyone, so have it all ready."),
       needBank: docsStepOn()
         ? (ca ? "Your institution, transit and account numbers, plus proof of the account: a void cheque, a letter from your bank or a recent bank statement. You can also add a photo ID for each owner, but you don't have to." : "Your routing and account numbers. You can also add a photo ID for each owner and a signed W-9, but you don't have to.")
         : (ca ? "Your institution, transit and account numbers, plus proof of the account: a void cheque, a letter from your bank or a recent bank statement." : "Your routing and account numbers."),
       needBankTitle: docsStepOn() ? "Your bank account and your documents" : ca ? "Your bank account and proof of it" : "Your bank account",
-      shellRailNote: isStatus ? "Submitted to our verification partner" : "Step " + stepNo(progStep) + " of " + stepTotal() + (minutesLeft() ? " · about " + minutesLeft() + " min left" : ""),
-      remainingLabel: minutesLeft() ? "About " + minutesLeft() + (minutesLeft() === 1 ? " minute" : " minutes") + " left" : "Nothing left to answer",
+      shellRailNote: isStatus ? "Submitted to our verification partner" : "Step " + stepNo(progStep) + " of " + stepTotal() + (minutesLeft() ? " · about " + (justSeconds() ? secondsLeft() + " sec" : minutesLeft() + " min") + " left" : ""),
+      remainingLabel: minutesLeft() ? (justSeconds() ? "About " + secondsLeft() + " seconds left" : "About " + minutesLeft() + (minutesLeft() === 1 ? " minute" : " minutes") + " left") : "Nothing left to answer",
       stepCounter: "Step " + stepNo(st.step) + " of " + stepTotal(),
       stepTitle: {
         1: isNonprofit() ? "Tell us about your organization" : "Tell us about your business", 2: isSole() ? "Tell us about you" : isNonprofit() ? "Who runs the organization?" : "Who owns the business?",
@@ -2151,6 +2157,10 @@
       case "count":
         // A whole number, digits only, shown with thousands separators as it is typed (decision ach-count-when-volume).
         control = html`<input class="input" id="${id}" inputmode="numeric" autocomplete="off" value="${f.value ? Number(digitsOf(f.value)).toLocaleString("en-US") : ""}" placeholder="${f.placeholder}"${described} data-input="${on((e) => { const d = digitsOf(e.target.value).replace(/^0+(?=\d)/, "").slice(0, 7); e.target.value = d ? Number(d).toLocaleString("en-US") : ""; set(f.id, d); })}">`;
+        break;
+      case "percent":
+        // The % sign closes the box and is not typed; anything that is not a digit or a decimal point is dropped as it is typed (decision percent-fields-fixed-sign).
+        control = html`<div class="affix affix--money"><input id="${id}" value="${f.value}" placeholder="${f.placeholder}" inputmode="decimal" autocomplete="off"${described} data-input="${on((e) => { const c = String(e.target.value).replace(/[^0-9.]/g, "").replace(/^(\d*\.?\d*).*$/, "$1"); if (c !== e.target.value) e.target.value = c; set(f.id, c); })}"><span class="affix-code">%</span></div>`;
         break;
       case "currency":
         // The dollar sign alone does not say which dollar, so the currency code closes the field (decision currency-code-on-amounts).
@@ -2742,9 +2752,10 @@
     }); };
     
     const addLabel = isNonprofit() ? (v.owners.length ? "Add another director or trustee" : "Add a director or trustee") : (v.owners.length ? "Add another owner or director" : "Add an owner or director");
-    return html`${isCompany() && v.ownersOver100 && html`<div data-key="s2-total"${ERR.ownership ? html` data-error="1"` : ""}>${errView("ownership")}</div>`}
-<div class="stack" data-key="s2-owners">
+    // The ownership total sits under the owner cards, and only when it has a message, so adding an owner never pushes the cards above it down (decision owner-cards-stay-put).
+    return html`<div class="stack" data-key="s2-owners">
   ${v.owners.map((o) => ownerView(o))}
+  ${isCompany() && v.ownersOver100 && ERR.ownership && html`<div data-key="s2-total" data-error="1">${errView("ownership")}</div>`}
   ${errView("owners")}
   ${!isSole() && !v.owners.some((o) => o.self) && html`<button type="button" class="add-row" data-key="add-self" data-click="${on(() => { const me = selfOwner(state.owners); setState({ owners: state.owners.concat([me]), openOwner: me.id }); })}">${icon("user", 16)}Add myself</button>`}
   ${!isSole() && html`<button type="button" class="add-row" data-key="add-owner" data-click="${on(addOwner)}">${icon("plus", 16)}${addLabel}</button>`}${isSole() ? "" : pin("owner-self-serve")}
@@ -3240,7 +3251,7 @@
     ${state.askedMore ? html`<li class="tl-item"><span class="tl-dot tl-dot--active"><span class="tl-spinner" aria-hidden="true"></span></span><div class="tl-body"><div class="tl-title">Waiting for your reply</div><div class="tl-note">We've emailed you what we need. Reply to that email, attaching any files, and we'll carry on the checks from there.</div></div></li>` : html`<li class="tl-item"><span class="tl-dot tl-dot--active"><span class="tl-spinner" aria-hidden="true"></span></span><div class="tl-body"><div class="tl-title">${waits.length ? "Checks started, waiting on the rest" : "Checks and review running"}</div><div class="tl-note">${waits.length ? "We can finish the checks once what's still owed is in · " : ""}${v.checkNote}</div></div></li>`}
     <li class="tl-item"><span class="tl-dot tl-dot--todo"></span><div class="tl-body"><div class="tl-title tl-title--muted">Decision</div><div class="tl-note">${waits.length ? "After the last item arrives · we'll email you" : "We'll email you"}</div></div></li>
   </ol>
-  ${state.askedMore ? html`<p class="hero-callout" data-key="asked-callout">We've sent you an email asking for more information. Check your inbox and reply to it to speed things up. If you can't find it, look in your spam or junk folder.</p>` : waits.length ? html`<p class="hero-callout">We can make your decision as soon as everything below is in. Add it whenever you're ready.</p>` : html`<p class="hero-callout">There's nothing else for you to do right now. ${invitesOn() ? "If we have a question, we'll send you an email. Reply to it and we'll carry on from there." : "If we have a question, we'll email you, and you'll answer it here."}</p>`}
+  ${state.askedMore && html`<p class="hero-callout" data-key="asked-callout">We've sent you an email asking for more information. Check your inbox and reply to it to speed things up. If you can't find it, look in your spam or junk folder.</p>`}
 </section>
 ${v.invitedOwners.length ? html`<div class="stack" data-key="submitted-invited">${v.invitedOwners.map((o) => html`<section class="card card--p20 doc is-later" data-key="owner-wait-${o.id}">
   <div class="doc-row">

@@ -370,9 +370,9 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .stack > .person--bare:not(:first-child) { margin-top: calc(var(--space-gap-section) - var(--space-gap-group)); }
 /* An open owner, with Done under its cards, gets extra room before a closed card, so Done reads as belonging to the open owner. Two closed cards keep the normal gap (decision owner-done-below-cards). */
 .stack > .person--bare + .person:not(.person--bare) { margin-top: var(--space-gap-group); }
-.add-row { display: flex; align-items: center; justify-content: center; gap: var(--space-gap-related); min-height: var(--size-control-large); padding: 0 var(--space-padding-surface); border: var(--border-default) solid transparent; border-radius: var(--radius-default); background: transparent; color: var(--color-text-brand); font: var(--font-control-default); letter-spacing: var(--type-control-default-letter-spacing); cursor: pointer; width: 100%; transition: background var(--motion-feedback-duration) var(--motion-feedback-easing); }
-/* The add buttons are the Atlas tertiary Button at full width: no fill or border until hover or press, then bg/brand/subtle (decision add-row-tertiary). */
-.add-row:hover, .add-row:active { background: var(--color-background-brand-subtle); }
+.add-row { display: flex; align-items: center; justify-content: center; gap: var(--space-gap-related); min-height: var(--size-control-large); padding: 0 var(--space-padding-surface); border: var(--border-default) solid transparent; border-radius: var(--radius-default); background: var(--color-background-brand-subtle); color: var(--color-text-brand); font: var(--font-control-default); letter-spacing: var(--type-control-default-letter-spacing); cursor: pointer; width: 100%; transition: background var(--motion-feedback-duration) var(--motion-feedback-easing); }
+/* The add buttons keep the bg/brand/subtle fill and darken on hover or press (decision add-row-subtle-fill). Atlas has no darker subtle token yet, so the hover is bg/brand/subtle mixed with 10% of bg/brand/default; Ryan will add the token to Atlas later. */
+.add-row:hover, .add-row:active { background: color-mix(in srgb, var(--color-background-brand-subtle) 90%, var(--color-background-brand-default)); }
 .add-row:focus-visible { outline: var(--border-focus-width) solid var(--color-border-focus); outline-offset: var(--border-focus-offset); }
 
 /* ---------- Step 4: payout method ---------- */

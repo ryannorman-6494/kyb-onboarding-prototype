@@ -2125,7 +2125,7 @@ window.DECISIONS = [
     "area": "Flow",
     "where": "Left column, progress bar and the last step's summary",
     "t": "A step that is not finished shows a ring and the percentage done, in the brand colour, and the progress bar follows",
-    "b": "Replaces Partly done and the warning colour. In the left column an opened step that is not finished reads, for example, a small ring and 15%; a finished one is a full ring and 100%. The ring is a thin circle that fills clockwise in green as the step fills in; the rest of the ring stays a light grey, and the percentage is in the normal primary text colour. Changed on 2026-11-09: the fill was first brand purple, and the words done and Done were dropped, so every opened step in the left column reads just a ring and its percentage, such as 15%, and a finished step is a full ring and 100%. A step's percentage is the share of the answers it needs that are in and valid: each required field, each required document, the owner list at step 2 and the three signature entries at step 7. It never shows 100 until the step has no problems at all, so a step with a wrong entry tops out at 99. Optional fields are not counted. The Your progress bar and its percentage at the top of the left column are now the average of the seven steps, where a step not yet opened counts as nothing, so the bar moves as answers go in and not only when a step is passed. Updated 2026-11-10: a finished step reads a green tick and the word Done, as it used to, instead of a full ring and 100% (see step-done-tick). On the last step's summary, a step that is not finished shows its ring in place of the green tick circle. Empty and unopened steps show no percentage until they are opened.",
+    "b": "Replaces Partly done and the warning colour. In the left column an opened step that is not finished reads, for example, a small ring and 15%; a finished one is a full ring and 100%. The ring is a thin circle that fills clockwise in green as the step fills in; the rest of the ring stays a light grey, and the percentage is in the normal primary text colour. Changed on 2026-11-09: the fill was first brand purple, and the words done and Done were dropped, so every opened step in the left column reads just a ring and its percentage, such as 15%, and a finished step is a full ring and 100%. A step's percentage is the share of the answers it needs that are in and valid: each required field, each required document, the owner list at step 2 and the three signature entries at step 7. It never shows 100 until the step has no problems at all, so a step with a wrong entry tops out at 99. Optional fields are not counted. The Your progress bar and its percentage at the top of the left column are now the average of the seven steps, where a step not yet opened counts as nothing, so the bar moves as answers go in and not only when a step is passed. Updated 2026-11-10: a finished step reads a green tick and the word Done, as it used to, instead of a full ring and 100% (see step-done-tick). On the last step's summary, a step that is not finished shows its ring in place of the green tick circle. Empty and unopened steps show no percentage until they are opened. Update, 2026-12-09 (Ryan): the overall bar no longer averages the steps; see progress-counts-answers.",
     "tradeoff": "Fields count equally, so one required document and one tick box weigh the same, and a step with few fields jumps in big steps (one of five answers is 20%). The percentage changes as the applicant types, so a number can move backwards when an entry is cleared or becomes invalid. Fields that only appear after an earlier answer add to the total once they appear, so a step can drop a few points when the applicant answers Yes to a question.",
     "by": "Ryan",
     "when": "2026-11-09"
@@ -3375,7 +3375,7 @@ window.DECISIONS = [
     "area": "Trust",
     "where": "Step 7, Sign it off: the signing card and the signing window",
     "t": "The applicant signs one short agreement in a Docusign window that opens on top of step 7, replacing the agreement tick and the drawn signature",
-    "b": "Ryan, 2026-11-18: the applicant signs a short agreement (the terms plus the statement I confirm that everything I've provided in this onboarding is true) in a Docusign signing session that opens in a modal, with no redirect and no new tab. Because the terms and the statement are one document, this replaces the checkbox that agreed to the services agreement and the terms. How it works: (1) The Sign it off card keeps the signatory's name and title, then shows the agreement as one document row ([Agreement title], a placeholder) and a Review & sign button. (2) The button asks for a one-time signing link at that moment, not when the step loads, because the link works once and expires after about five minutes. (3) The window is a large centred dialog on desktop and the whole screen on a phone, because Docusign only supports full-screen frames on mobile. It shows a loading state until Docusign says it is ready. (4) Every way it can end has its own design. Signed closes the window and the card checks the signature (docusign-signed-only-when-confirmed). Declined says nothing was sent and offers Review the agreement again. Cancelled, timed out and link expired each say nothing was signed and offer Try again with a fresh link. An error offers Try again and the support phone and email. (5) The close button and Escape never strand the applicant: while loading they close at once, mid-signing they ask Leave without signing? with Keep signing as the first choice. (6) Focus moves into the window on open and back to Review & sign on close, Tab stays inside, and every state change is announced. (7) Docusign's own button is styled with the Atlas primary button colours and says Sign and finish at the bottom right, because those two colours and the button text and position are the only style options Docusign lists. Ryan did not say the following, which were my calls: the drawn and uploaded signature go too, because Docusign captures the signature itself; the signatory's name and title stay because the envelope needs a signer name; and the old View buttons for the agreement are gone because the agreement is read inside the window. Update, 2026-11-18 (Ryan): the name and title fields are gone from the card (docusign-signatory-from-step-2), the status badge sits inside the agreement container and the description and button wording follow the content guidelines, so the button reads Review and sign (docusign-badge-in-document-row). Point 1 above describes the earlier layout. Update, 2026-11-18 (Ryan): the card is built with the shared card (docusign-card-component), has no signer name or title (docusign-signer-is-the-recipient) and What happens next appears only after signing (next-after-signing). Update, 2026-12-02 (Claude): to be confirmed. The one-time link and the roughly five-minute expiry are the prototype's stand-in behaviour and have never been checked against real Docusign; the signing window is a mock. Do not state either as a Docusign fact without a source.",
+    "b": "Ryan, 2026-11-18: the applicant signs a short agreement (the terms plus the statement I confirm that everything I've provided in this onboarding is true) in a Docusign signing session that opens in a modal, with no redirect and no new tab. Because the terms and the statement are one document, this replaces the checkbox that agreed to the services agreement and the terms. How it works: (1) The Sign it off card keeps the signatory's name and title, then shows the agreement as one document row ([Agreement title], a placeholder) and a Review & sign button. (2) The button asks for a one-time signing link at that moment, not when the step loads, because the link works once and expires after about five minutes. (3) The window is a large centred dialog on desktop and the whole screen on a phone, because Docusign only supports full-screen frames on mobile. It shows a loading state until Docusign says it is ready. (4) Every way it can end has its own design. Signed closes the window and the card checks the signature (docusign-signed-only-when-confirmed). Declined says nothing was sent and offers Review the agreement again. Cancelled, timed out and link expired each say nothing was signed and offer Try again with a fresh link. An error offers Try again and the support phone and email. (5) The close button and Escape never strand the applicant: while loading they close at once, mid-signing they ask Leave without signing? with Keep signing as the first choice. (6) Focus moves into the window on open and back to Review & sign on close, Tab stays inside, and every state change is announced. (7) Docusign's own button is styled with the Atlas primary button colours and says Sign and finish at the bottom right, because those two colours and the button text and position are the only style options Docusign lists. Ryan did not say the following, which were my calls: the drawn and uploaded signature go too, because Docusign captures the signature itself; the signatory's name and title stay because the envelope needs a signer name; and the old View buttons for the agreement are gone because the agreement is read inside the window. Update, 2026-11-18 (Ryan): the name and title fields are gone from the card (docusign-signatory-from-step-2), the status badge sits inside the agreement container and the description and button wording follow the content guidelines, so the button reads Review and sign (docusign-badge-in-document-row). Point 1 above describes the earlier layout. Update, 2026-11-18 (Ryan): the card is built with the shared card (docusign-card-component), has no signer name or title (docusign-signer-is-the-recipient) and What happens next appears only after signing (next-after-signing). Update, 2026-12-02 (Claude): to be confirmed. The one-time link and the roughly five-minute expiry are the prototype's stand-in behaviour and have never been checked against real Docusign; the signing window is a mock. Do not state either as a Docusign fact without a source. Update, 2026-12-09 (Ryan): Legal is writing the real agreement, replacing the sample text drafted from a ClubReady sub-merchant form. It will open through Docusign's own functionality in a large modal overlay and be signed digitally there. The modal and mock in the prototype stay as the stand-in until then.",
     "tradeoff": "The statement that everything provided is true is signed before the applicant has finished the review, and the agreement does not contain their answers, so an answer changed after signing is not covered. Whether to lock earlier steps after signing or ask for a new signature is not decided. The signing window itself is Docusign's, so we cannot style its fonts, layout or dark mode, or control its keyboard behaviour and screen reader support, and Escape pressed inside it does not reach us. Docusign decline most likely ends that envelope, so Review the agreement again needs the back end to start a new one; this is not confirmed. Whether print and download work inside the embedded window is not known. The agreement title, the agreement text and the support contact are placeholders. The window in this prototype is a mock, nothing here has been tried against a real Docusign account, and the engineering reference code in docusign-signing/ has not been type-checked or run.",
     "by": "Ryan",
     "when": "2026-11-18"
@@ -3965,7 +3965,7 @@ window.DECISIONS = [
     "area": "Owners",
     "where": "The Add myself and Add another owner or director buttons on step 2",
     "t": "The add buttons are the Atlas tertiary button at full width: no fill or border until hover",
-    "b": "The full-width add buttons (Add myself, Add an owner or director, Add another owner or director) lose the white fill and the dashed border. They are the Atlas tertiary Button: text only in the brand colour, with the light purple bg/brand/subtle fill across the full width on hover and press. The button keeps its 40px height. Ryan, 2026-12-07. This reverses add-row-raised-fill (2026-11-09), which gave them a white fill so they would not blend into the page.",
+    "b": "The full-width add buttons (Add myself, Add an owner or director, Add another owner or director) lose the white fill and the dashed border. They are the Atlas tertiary Button: text only in the brand colour, with the light purple bg/brand/subtle fill across the full width on hover and press. The button keeps its 40px height. Ryan, 2026-12-07. This reverses add-row-raised-fill (2026-11-09), which gave them a white fill so they would not blend into the page. Update, 2026-12-09 (Ryan): superseded by add-row-subtle-fill. The buttons now keep the pale brand fill and darken on hover.",
     "tradeoff": "With no fill or border the button is only a purple label until hover, so it reads less like a box to press, which is what the white fill was added to fix. Not read against the Figma Button component this session; the hover fill uses the same token as the existing tertiary buttons.",
     "by": "Ryan",
     "when": "2026-12-07"
@@ -3999,6 +3999,86 @@ window.DECISIONS = [
     "tradeoff": "A Yes answer is stored with no follow-up, so the real product will need that step added, and the prototype hides that gap from testers.",
     "by": "Ryan",
     "when": "2026-12-08"
+  },
+  {
+    "id": "need-card-no-nonprofit-id-line",
+    "area": "Copy",
+    "where": "What you'll need card · ID line",
+    "t": "The What you'll need card no longer says what a non-profit or government body must give for each person",
+    "b": "The sentence 'For a non-profit or government body, we need each person's title, address and a driver's licence or passport' was removed from the ID line in both the USA and Canada flows on 2026-12-09, at Ryan's request. The line now ends after the SSN or SIN sentence and the 'you fill this in for everyone' sentence. Ryan gave no reason beyond asking for it to go.",
+    "tradeoff": "A non-profit or government applicant is no longer told on this card that the ID requirement differs for them, so they find out what is needed when they reach the owner form.",
+    "by": "Ryan",
+    "when": "2026-12-09"
+  },
+  {
+    "id": "website-format-check",
+    "area": "Validation",
+    "where": "Step 1 and step 3 · website fields",
+    "t": "A website has to look like a web address, or the field shows an error",
+    "b": "Primary website URL and Website or app where customers pay now reject a value with a space, no dot, or no ending of two or more letters, with the error 'Enter a website address like yourbusiness.com.' (yourorganization.org for a non-profit). https:// in front is optional and is still added when the applicant leaves the box (website-https). N/A, which the 'I don't have a website' tick stores, passes. Ryan asked on 2026-12-09 whether the fields were checked, and they were not.",
+    "tradeoff": "The check is about shape only: it does not look the site up, so a well-formed address that does not exist passes. Anything without a normal ending, such as a local address, fails.",
+    "by": "Ryan",
+    "when": "2026-12-09"
+  },
+  {
+    "id": "percent-fields-fixed-sign",
+    "area": "Fields",
+    "where": "Step 3 · Chargeback ratio at prior processor",
+    "t": "Percentage answers show a fixed % sign in the box, so the applicant types only the number",
+    "b": "Ryan asked that the chargeback ratio default to the kind of data it needs, so it should not rely on remembering the % symbol. A chargeback ratio is a percentage (chargebacks as a share of card payments), so it is a new Percent field: a % closes the box like the currency code closes the money boxes, only digits and one decimal point can be typed, and the value must be 0 to 100 (error 'Enter a number from 0 to 100.'). The placeholder is 0.4 where it used to be 0.4%. The field spec calls it Percent. Card present percentage is also a percentage but still has no sign; it was not asked about.",
+    "tradeoff": "Anything typed that is not a digit or a point is dropped without a message. A ratio of exactly 0 is allowed.",
+    "by": "Ryan",
+    "when": "2026-12-09"
+  },
+  {
+    "id": "add-row-subtle-fill",
+    "area": "Visual",
+    "where": "Step 2 · Add owner and Add myself buttons",
+    "t": "The add buttons keep the pale brand fill all the time and go slightly darker on hover",
+    "b": "Replaces the no-fill-until-hover look of add-row-tertiary. The buttons always show bg/brand/subtle, and on hover or press the fill is that colour mixed with 10% of bg/brand/default. Atlas has no darker subtle token, so this is a prototype-only colour; Ryan will add the token to Atlas separately.",
+    "tradeoff": "The hover colour is not an Atlas token, so it has to be swapped for the real one once Atlas has it.",
+    "by": "Ryan",
+    "when": "2026-12-09"
+  },
+  {
+    "id": "owner-cards-stay-put",
+    "area": "Flow",
+    "where": "Step 2 · adding an owner",
+    "t": "Adding an owner no longer moves the owner cards already on the page",
+    "b": "The ownership total error was drawn above the owner cards as an empty block that took a 20px gap the moment the new owner pushed the total over 100%, so every earlier card slid down. The error now sits below the cards and exists only when it has a message, so the cards keep their place. Ryan reported the jump on 2026-12-09.",
+    "tradeoff": "If the total error appears it now shows under the cards, further from the top of the step.",
+    "by": "Ryan",
+    "when": "2026-12-09"
+  },
+  {
+    "id": "progress-counts-answers",
+    "area": "Progress",
+    "where": "Left column · progress bar and time left",
+    "t": "Progress counts every answer equally, the signature counts as one 15-second answer, and a last answer under a minute reads in seconds",
+    "b": "The bar showed 83% with only the agreement left because it averaged six steps and counted the last step, not yet opened, as nothing. It now divides answers done by answers needed across all steps, the signature being one answer like the rest, and stops at 99% until nothing is left. When all that remains is under a minute, the time reads in seconds ('About 15 seconds left', '15 sec' beside the step) instead of the one-minute minimum. Ryan said the signature should count 15 seconds to show fast progress and that they only need to sign, although it will really take longer. Replaces the equal-weight step average in step-percent-done; the minutes rule in minutes-left-is-the-sum-of-the-steps is unchanged above a minute.",
+    "tradeoff": "The seconds figure is deliberately optimistic: reading and signing the agreement takes longer than 15 seconds. The step rings still show each step's own percentage, so the bar and the rings no longer average to the same figure.",
+    "by": "Ryan",
+    "when": "2026-12-09"
+  },
+  {
+    "id": "status-screen-no-blue-callout",
+    "area": "Status screens",
+    "where": "In review screen",
+    "t": "The blue note at the bottom of the In review card is removed",
+    "b": "Ryan said the blue callout on the final screen, where the application is under review, is not needed. The two notes that always showed (the one about waiting for items and the one saying there is nothing else to do) are gone. The 'We've sent you an email asking for more information' note stays because it tells the applicant to check their inbox in the one case where the next step is an email. The blue note on the invited owner's thank-you screen is unchanged.",
+    "tradeoff": "If Ryan wants the more-information note removed too, that case is left with only the timeline saying 'Waiting for your reply'.",
+    "by": "Ryan",
+    "when": "2026-12-09"
+  },
+  {
+    "id": "credit-alert-not-a-request",
+    "area": "More info needed",
+    "where": "More info needed, reasons list · Credit Security Alert",
+    "t": "Credit Security Alert is not a request in the application, so it no longer exists as a reason or a card",
+    "b": "The reason said underwriting would contact the person directly and there was nothing for the applicant to send, so it should not trigger anything on the application side. On 2026-12-09 Ryan asked for it to go: it is removed from the list of reasons Ops can pick, so there is no More info needed card or screen for it. Underwriting contacts the person outside the application. It was one of three person requests named in pend-owner-from-verification-partner and the 2026-10-26 draft wording in pend-reasons-as-requests; read those as two person requests, KYC Verification and Credit Freeze.",
+    "tradeoff": "The application shows nothing for this case, so the applicant has no sign in the product that underwriting will call them. If that matters, the email or the In review screen would have to say it; nothing does today.",
+    "by": "Ryan",
+    "when": "2026-12-09"
   }
 ];
 
