@@ -1606,7 +1606,7 @@
       return [
         card("s3-vol", "Your card volumes", "Best guesses are fine.", [
           fld("monthlyVolume", "Estimated monthly card volume", "currency", { placeholder: "40,000", annual: true }),
-          fld("cpSplit", "Card present percentage", "mono", { placeholder: "70", tall: true, hint: "In person, on a card machine." }),
+          fld("cpSplit", "Card present percentage", "percent", { placeholder: "70", tall: true, hint: "In person, on a card machine." }),
           fld("avgTicket", "Average payment amount", "currency", { placeholder: "38" }),
           fld("maxTicket", "Largest single payment", "currency", { placeholder: "1,200", hint: isNonprofit() ? "Your largest single payment or donation, even if it only happens now and then." : "Your largest single payment, even if it only happens now and then." }),
           fld("prior", "Have you accepted card payments before?", "yn", { span: true }),
@@ -2319,6 +2319,8 @@
   function bankNoticeView() {
     if (!bankFormOn()) return "";
     const editing = state.bankEditing;
+    // Only shown while a saved account is being replaced (it carries the Keep my saved account button). On the first entry the step description already says every detail is needed (decision bank-callout-removed).
+    if (!editing) return "";
     // Canada cannot continue on a filled form alone: the proof of the account is required too (decision ca-bank-proof-on-step-4). Claude's wording, to check.
     const andProof = bankProofDoc() ? " Proof of the account counts as one of them, and is saved with it." : "";
     return html`<div class="callout callout--warning callout--card bank-notice" data-key="bank-notice" role="note">${icon("alert", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${editing ? "Enter your bank details again" : bankProofDoc() ? "Fill in every field and add the proof to continue" : "Fill in every field to continue"}</strong><span>${editing ? "Your saved account stays as it is until you save a new one. Fill in every field to replace it." + andProof : "We can only save your bank account once all of its details are in. When every field is filled, Save and continue saves the account for you." + andProof}</span></div>${editing && html`<div class="callout-actions"><button type="button" class="btn btn-outline btn-small" data-click="${on(cancelBankEdit)}">Keep my saved account</button></div>`}</div></div>`;

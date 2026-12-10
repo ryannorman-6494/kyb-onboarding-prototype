@@ -3455,7 +3455,7 @@ window.DECISIONS = [
     "area": "Flow",
     "where": "Step 7 · What happens next",
     "t": "What happens next appears only once the applicant has signed and our system has confirmed it",
-    "b": "Ryan, 2026-11-18: the What happens next section should only appear once the user has reviewed and signed. Before that, step 7 ends with the Sign it off card and the footer. When the signature is confirmed (docusign-signed-only-when-confirmed) the three steps appear under the card: sent to Trulioo, checks run, start taking payments. It stays hidden while the window is open, during a declined, cancelled, timed out or failed attempt, and while our system is still confirming.",
+    "b": "Ryan, 2026-11-18: the What happens next section should only appear once the user has reviewed and signed. Before that, step 7 ends with the Sign it off card and the footer. When the signature is confirmed (docusign-signed-only-when-confirmed) the three steps appear under the card: sent to Trulioo, checks run, start taking payments. It stays hidden while the window is open, during a declined, cancelled, timed out or failed attempt, and while our system is still confirming. Update, 2026-12-10 (Ryan): the Declined state no longer exists (no-decline-status) and a cancelled or timed-out window leaves step 6 unchanged (signing-closed-no-state), so the section stays hidden while the window is open, after any closed or failed attempt, and while the Signing badge or the still-confirming note shows.",
     "tradeoff": "An applicant who has not signed cannot see what submitting does before they decide to sign, and the page grows by one panel at the moment they finish signing, which may push the Submit button down.",
     "by": "Ryan",
     "when": "2026-11-18"
@@ -4025,7 +4025,7 @@ window.DECISIONS = [
     "area": "Fields",
     "where": "Step 3 · Chargeback ratio at prior processor",
     "t": "Percentage answers show a fixed % sign in the box, so the applicant types only the number",
-    "b": "Ryan asked that the chargeback ratio default to the kind of data it needs, so it should not rely on remembering the % symbol. A chargeback ratio is a percentage (chargebacks as a share of card payments), so it is a new Percent field: a % closes the box like the currency code closes the money boxes, only digits and one decimal point can be typed, and the value must be 0 to 100 (error 'Enter a number from 0 to 100.'). The placeholder is 0.4 where it used to be 0.4%. The field spec calls it Percent. Card present percentage is also a percentage but still has no sign; it was not asked about.",
+    "b": "Ryan asked that the chargeback ratio default to the kind of data it needs, so it should not rely on remembering the % symbol. A chargeback ratio is a percentage (chargebacks as a share of card payments), so it is a new Percent field: a % closes the box like the currency code closes the money boxes, only digits and one decimal point can be typed, and the value must be 0 to 100 (error 'Enter a number from 0 to 100.'). The placeholder is 0.4 where it used to be 0.4%. The field spec calls it Percent. Card present percentage is also a percentage but still has no sign; it was not asked about. Update, 2026-12-10 (Ryan): Card present percentage now uses the same Percent field (fixed % sign, digits and one decimal point only, 0 to 100). This answers the open question above.",
     "tradeoff": "Anything typed that is not a digit or a point is dropped without a message. A ratio of exactly 0 is allowed.",
     "by": "Ryan",
     "when": "2026-12-09"
@@ -4127,6 +4127,16 @@ window.DECISIONS = [
     "t": "The That's everything, thanks screen no longer shows a reference number",
     "b": "The line under the heading read Submitted [date] · Reference: #XP-40718. Ryan asked on 2026-12-10 for the reference to be removed, so it now reads only Submitted [date]. The number was a made-up stand-in, not one from a real system.",
     "tradeoff": "An applicant has nothing to quote if they contact support about this application.",
+    "by": "Ryan",
+    "when": "2026-12-10"
+  },
+  {
+    "id": "bank-callout-removed",
+    "area": "Payout account",
+    "where": "Step 4 · Payout account form",
+    "t": "The orange 'Fill in every field to continue' callout is removed from the bank account form",
+    "b": "Ryan, 2026-12-10: the step description already says 'We need every detail before we can save it' (and, in Canada, that proof of the account is needed), so the callout repeated it and is removed. It still shows while a saved account is being replaced, because it carries the Keep my saved account button and the line that the saved account stays as it is until a new one is saved. That exception is Claude's call, not Ryan's. Narrows bank-saved-as-account, which described the callout above the form (point 2).",
+    "tradeoff": "The disabled Save and continue button no longer has a callout beside it explaining why; its hover note still lists what is missing.",
     "by": "Ryan",
     "when": "2026-12-10"
   }
