@@ -728,7 +728,7 @@
       // True while someone is fixing one section from the final review. Progress
       // stays where it was and the footer collapses to a single Save.
       editing: false,
-      // Signing in the Docusign window (decision docusign-sign-in-modal). signStatus is idle, loading, ready, signed, declined, cancelled, expired or error. signConfirm says whether our system has confirmed a "signed" (decision docusign-signed-only-when-confirmed): "" , "checking", "delayed" or "confirmed".
+      // Signing in the Docusign window (decision docusign-sign-in-modal). signStatus is idle, loading, ready, signed, expired or error. signConfirm says whether our system has confirmed a "signed" (decision docusign-signed-only-when-confirmed): "" , "checking", "delayed" or "confirmed".
       signStatus: "idle",
       signConfirm: "",
       signModal: false,
@@ -2974,11 +2974,11 @@
     title: "Sign it off",
     intro: "Review and sign the agreement to finish your application. It includes our terms and confirms that everything you've provided is true. It opens in a window on this page.",
     docTitle: "[Agreement title]",
-    badge: { checking: "Checking", signed: "Signed" },
+    badge: { checking: "Signing", signed: "Signed" },
+    signingNote: "We're recording your signature. This can take a few seconds.",
     statement: "I confirm that everything I've provided in this onboarding is true.",
     review: "Review and sign",
     retry: "Try again",
-    reviewAgain: "Review the agreement again",
     recheck: "Check again",
     close: "Close",
     opening: "Opening the agreement",
@@ -2988,20 +2988,19 @@
     delayedBody: "This can take a moment. You can submit once it's confirmed.",
     signedBody: (name, when) => "Signed by " + name + " on " + when + ".",
     outcome: {
-      declined: { title: "You declined to sign", card: "Your application hasn't been submitted. You can review the agreement again whenever you're ready.", modal: "You declined to sign, so your application hasn't been submitted. Review the agreement again when you're ready, or close this window and contact us if you have questions." },
-      cancelled: { title: "Signing wasn't finished", card: "Nothing was signed. You can start again whenever you're ready.", modal: "Nothing was signed. Start again to get a fresh agreement to review." },
-      expired: { title: "The signing window timed out", card: "It was open too long, so it closed. Nothing was signed. Start again to get a fresh one.", modal: "The signing window was open too long, so it closed. Nothing was signed. Start again to get a fresh one." },
+      expired: { title: "The signing window timed out", modal: "The signing window was open too long, so it closed. Nothing was signed. Start again to get a fresh one." },
       error: { title: "We couldn't open the agreement", card: "Nothing was signed. Try again, or contact us if it keeps happening.", modal: "Nothing was signed. Try again, or contact us if it keeps happening." }
     },
     contact: () => "Call us on " + SUPPORT_PHONE + " or email support@xplorpay.example.",
     modal: { loadingTitle: "Opening your agreement", loadingSub: "The agreement will appear here when it's ready.", readySub: "Read the agreement, then sign.", closeLabel: "Close the signing window", leaveTitle: "Leave without signing?", leaveBody: "Nothing in this window is kept. You can open the agreement again at any time.", keep: "Keep signing", leave: "Leave" },
-    mock: { badge: "Mock mode", note: "Prototype only. The real window is Docusign's, and these buttons stand in for what it reports back.", frameNote: "Approximates the focused-view layout.", signTab: "Sign here", signedTab: "Signed", urlFails: "The next request for a signing link fails", backendPending: "Our system is slow to confirm the signature (the first check says pending)" },
-    say: { loading: "Opening the agreement.", ready: "The agreement is ready to sign.", declined: "You declined to sign.", cancelled: "Signing wasn't finished.", expired: "The signing window timed out.", error: "We couldn't open the agreement.", checking: "Signing complete. Checking your signature.", delayed: "We're still confirming your signature.", signed: "Signed. You can submit your application." }
+    mock: { badge: "Mock mode", note: "Prototype only. The real window is Docusign's, and these buttons stand in for what it reports back.", frameNote: "Approximates the focused-view layout.", signTab: "Sign here", signedTab: "Signed", urlFails: "The next request for a signing link fails", backendPending: "Our system takes longer than 7 seconds to confirm the signature (the first check says pending)" },
+    say: { loading: "Opening the agreement.", ready: "The agreement is ready to sign.", expired: "The signing window timed out.", error: "We couldn't open the agreement.", checking: "You've signed. We're recording your signature, which can take a few seconds.", delayed: "We're still confirming your signature.", signed: "Signed. You can submit your application." }
   };
   // The Docusign window's own style options, the only ones the docs list (docusign-signing/README.md section 5). The colours are the Atlas primary button's light-mode values; Docusign does not follow our light and dark modes.
   const SIGN_STYLE = { primaryButton: { color: "#ffffff", backgroundColor: "#793ef7" }, signingNavigationButton: { finishText: "Sign and finish", position: "bottom-right" } };
 
-  const SIGN_FAILED = ["declined", "cancelled", "expired", "error"];
+  const SIGN_CONFIRM_MS = 7000;
+  const SIGN_FAILED = ["expired", "error"];
   let signTimers = [];
   const signClear = () => { signTimers.forEach(clearTimeout); signTimers = []; };
   const signLater = (ms, fn) => { signTimers.push(setTimeout(fn, ms)); };
@@ -3030,15 +3029,24 @@
       checkSigning();
       return;
     }
-    const map = { decline: "declined", cancel: "cancelled", viewing_complete: "cancelled", session_timeout: "expired", ttl_expired: "expired" };
-    const status = map[type] || "error";
-    setState({ signStatus: status, signLeaveAsk: false, signSay: SIGN_COPY.say[status] });
+    // There is no Decline button in the Docusign window (decision no-decline-status), so a decline event is never expected and falls through to the error state if it ever arrives.
+    // Cancel and a closed window just close the window and leave step 6 exactly as it was before it opened (decision signing-closed-no-state). A timeout or an expired link is explained inside the window, which stays open; closing it leaves step 6 as it was. An exception is shown the same way.
+    if (["cancel", "viewing_complete"].indexOf(type) > -1) {
+      setState({ signModal: false, signStatus: "idle", signLeaveAsk: false, signSay: "" });
+      return;
+    }
+    if (type === "session_timeout" || type === "ttl_expired") {
+      setState({ signStatus: "expired", signLeaveAsk: false, signSay: SIGN_COPY.say.expired });
+      return;
+    }
+    setState({ signStatus: "error", signLeaveAsk: false, signSay: SIGN_COPY.say.error });
   }
   // GET signing-status in the real build. Only "completed" counts as signed.
-  function checkSigning() {
+  function checkSigning(wait) {
     signClear();
     setState({ signConfirm: "checking" });
-    signLater(900, () => {
+    // Docusign tells our back end the envelope is complete by webhook, and that can take up to 7 seconds, so the Signing state lasts that long by default (decision signing-state-seven-seconds).
+    signLater(typeof wait === "number" ? wait : SIGN_CONFIRM_MS, () => {
       // Mock mode: the pending switch holds for one check only, so Check again can be tried afterwards.
       if (state.signMockPending) { setState({ signConfirm: "delayed", signMockPending: false, signSay: SIGN_COPY.say.delayed }); return; }
       setState({ signConfirm: "confirmed", signAt: new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }), signSay: SIGN_COPY.say.signed });
@@ -3052,15 +3060,14 @@
   function closeSigning() {
     signClear();
     const s = state.signStatus;
-    setState({ signModal: false, signLeaveAsk: false, signStatus: s === "loading" ? "idle" : s === "ready" ? "cancelled" : s, signSay: s === "ready" ? SIGN_COPY.say.cancelled : "" });
+    setState({ signModal: false, signLeaveAsk: false, signStatus: s === "signed" ? s : "idle", signSay: "" });
   }
   function escapeSigning() {
     if (state.signLeaveAsk) setState({ signLeaveAsk: false });
     else requestCloseSigning();
   }
   function simulateSigning(what) {
-    if (what === "loading") { signClear(); setState({ signStatus: "loading", signHold: true, signTabDone: false, signLeaveAsk: false, signSay: SIGN_COPY.say.loading }); }
-    else if (what === "ready") signReady();
+    if (what === "loading") { signClear(); setState({ signStatus: "loading", signHold: false, signTabDone: false, signLeaveAsk: false, signSay: SIGN_COPY.say.loading }); signLater(4000, () => { if (state.signStatus === "loading") signReady(); }); }
     else signEnd(what);
   }
 
@@ -3070,7 +3077,6 @@
   function signView(v) {
     const S = state.signStatus, C = state.signConfirm;
     const done = signedConfirmed();
-    const failed = SIGN_FAILED.indexOf(S) >= 0 && !state.signModal;
     const busy = S === "loading" || S === "ready";
     const name = done && state.signFor ? state.signFor.name : String(v.signatoryName || "").trim();
     // The right-hand end of the container: the button until the applicant has signed, then a badge that says where it stands (decision docusign-button-in-document-row).
@@ -3079,21 +3085,18 @@
     else if (S === "signed") end = html`<span class="pill pill--info">${C === "checking" && html`<span class="spinner" aria-hidden="true"></span>`}${SIGN_COPY.badge.checking}</span>`;
     else {
       const hold = v.signHold || [];
-      const goBtn = html`<button type="button" class="btn btn-primary btn-md sign-go" id="sign-open"${attr("disabled", busy || hold.length > 0)} data-click="${on(() => openSigning(name))}">${busy ? html`<span class="spinner spinner--on-brand" aria-hidden="true"></span>${SIGN_COPY.opening}` : html`${icon("pen", 17)}${failed && S !== "declined" ? SIGN_COPY.retry : SIGN_COPY.review}`}</button>`;
+      const goBtn = html`<button type="button" class="btn btn-primary btn-md sign-go" id="sign-open"${attr("disabled", busy || hold.length > 0)} data-click="${on(() => openSigning(name))}">${busy ? html`<span class="spinner spinner--on-brand" aria-hidden="true"></span>${SIGN_COPY.opening}` : html`${icon("pen", 17)}${SIGN_COPY.review}`}</button>`;
       // Off until every earlier step is complete. A disabled button cannot be hovered, so the reason is on a wrapper that can (decision docusign-sign-needs-complete-application).
       end = gateView(v, goBtn, { missing: hold, tip: "signTip", head: SIGN_COPY.holdHead, key: "sign-gate" });
     }
     // Only what needs more than a badge gets a message under the container.
     let status = "";
     if (S === "signed" && !done && C !== "checking") {
-      status = html`<div class="callout callout--warning callout--card" data-key="sign-delayed">${icon("clock", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${SIGN_COPY.delayedTitle}</strong><span>${SIGN_COPY.delayedBody}</span></div><div><button type="button" class="btn btn-outline btn-sm" data-click="${on(checkSigning)}">${SIGN_COPY.recheck}</button></div></div></div>`;
-    } else if (failed) {
-      const o = SIGN_COPY.outcome[S];
-      status = html`<div class="callout ${S === "error" ? "callout--error" : "callout--warning"} callout--card" data-key="sign-failed">${icon("alert", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${o.title}</strong><span>${o.card}</span>${S === "error" && html`<span>${SIGN_COPY.contact()}</span>`}</div></div></div>`;
+      status = html`<div class="callout callout--warning callout--card" data-key="sign-delayed">${icon("clock", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${SIGN_COPY.delayedTitle}</strong><span>${SIGN_COPY.delayedBody}</span></div><div><button type="button" class="btn btn-outline btn-sm" data-click="${on(() => checkSigning(1500))}">${SIGN_COPY.recheck}</button></div></div></div>`;
     }
     const foot = html`<div class="sign-doc" data-key="sign-doc" tabindex="-1">
     <span class="icon-tile icon-tile--neutral" aria-hidden="true">${icon("file", 18)}</span>
-    <div class="grow"><div class="sign-doc-title">${SIGN_COPY.docTitle}</div>${done && html`<div class="sign-doc-meta">${SIGN_COPY.signedBody(name, state.signAt)}</div>`}</div>
+    <div class="grow"><div class="sign-doc-title">${SIGN_COPY.docTitle}</div>${done && html`<div class="sign-doc-meta">${SIGN_COPY.signedBody(name, state.signAt)}</div>`}${S === "signed" && C === "checking" && html`<div class="sign-doc-meta" data-key="sign-recording" role="status">${SIGN_COPY.signingNote}</div>`}</div>
     <span class="sign-end">${end}</span>
   </div>
   <div class="sr-only" role="status" aria-live="polite">${state.signModal ? "" : state.signSay}</div>
@@ -3128,11 +3131,11 @@
     } else if (failed) {
       const o = SIGN_COPY.outcome[S];
       body = html`<div class="sign-result" data-key="sign-result">
-    <span class="icon-tile ${S === "error" ? "icon-tile--neg" : "icon-tile--warn"}" aria-hidden="true">${icon(S === "declined" ? "x" : "alert", 18)}</span>
+    <span class="icon-tile ${S === "error" ? "icon-tile--neg" : "icon-tile--warn"}" aria-hidden="true">${icon("alert", 18)}</span>
     <p class="sign-result-body">${o.modal}</p>
     ${S === "error" && html`<p class="sign-result-body">${SIGN_COPY.contact()}</p>`}
     <div class="sign-result-actions">
-      <button type="button" class="btn btn-primary btn-md" id="sign-retry" data-click="${on(() => openSigning(who.name))}">${S === "declined" ? SIGN_COPY.reviewAgain : SIGN_COPY.retry}</button>
+      <button type="button" class="btn btn-primary btn-md" id="sign-retry" data-click="${on(() => openSigning(who.name))}">${SIGN_COPY.retry}</button>
       <button type="button" class="btn btn-outline btn-md" data-click="${on(closeSigning)}">${SIGN_COPY.close}</button>
     </div>
   </div>`;
@@ -3158,7 +3161,7 @@
     </div>`}
     <div class="sign-mock" data-key="sign-mock">
       <div class="sign-mock-head"><span class="pill pill--info">${SIGN_COPY.mock.badge}</span><span class="small-note">${SIGN_COPY.mock.note}</span></div>
-      <div class="sign-mock-btns">${sim("loading", "Loading")}${sim("ready", "Ready")}${sim("signing_complete", "Signed")}${sim("decline", "Declined")}${sim("cancel", "Cancelled")}${sim("ttl_expired", "Link expired")}${sim("session_timeout", "Timed out")}${sim("exception", "Error")}</div>
+      <div class="sign-mock-btns">${sim("loading", "Loading")}${sim("session_timeout", "Timed out")}${sim("exception", "Error")}</div>
       <div class="sign-mock-opts">
         <label class="check"><input type="checkbox"${attr("checked", !!state.signMockUrlFails)} data-change="${on((e) => setState({ signMockUrlFails: e.target.checked }))}"><span><span class="check-label">${SIGN_COPY.mock.urlFails}</span></span></label>
         <label class="check"><input type="checkbox"${attr("checked", !!state.signMockPending)} data-change="${on((e) => setState({ signMockPending: e.target.checked }))}"><span><span class="check-label">${SIGN_COPY.mock.backendPending}</span></span></label>
@@ -3243,7 +3246,7 @@
     <span class="hero-icon">${icon("clock", 20)}</span>
     <div>
       <h1 class="hero-title">${state.askedMore ? "We need a little more from you" : waits.length ? "Thanks, we're waiting on " + waits.join(" and ") : "That's everything, thanks"}</h1>
-      <p class="hero-sub">Submitted ${v.submittedWhen} · Reference: <span class="mono">#XP-40718</span></p>
+      <p class="hero-sub">Submitted ${v.submittedWhen}</p>
     </div>
   </div>
   <ol class="timeline">
@@ -3284,7 +3287,7 @@ ${v.invitedOwners.length ? html`<div class="stack" data-key="submitted-invited">
   };
   const rfiOf = (id) => state.rfi[id] || { files: [], vals: {} };
   const setRfi = (id, patch) => setState((s) => ({ rfi: Object.assign({}, s.rfi, { [id]: Object.assign({ files: [], vals: {} }, s.rfi[id], patch) }) }));
-  // A request has an answer when it has a file or a message. Nothing on a card is required (decision more-info-one-response).
+  // A request has an answer when it has a file or a message, whichever the applicant can give: someone without the document can write to us instead, so nothing on a card is required (decisions more-info-one-response, more-info-required-response reversed).
   const pendHas = (r) => { const c = rfiOf(r.id); if (r.reply) return String(c.vals.note || "").trim() !== ""; return c.files.length > 0 || String(c.vals.note || "").trim() !== ""; };
   // Who a person-level request is about (a reason with person: true). In the real flow it is the owner the verification partner flags
   // (decision pend-owner-from-verification-partner); the prototype has no such result, so it shows the applicant, else the first named owner.
@@ -3844,7 +3847,7 @@ function focusDialog(id) {
     }
     if (state.signLeaveAsk && !last.signLeaveAsk) focusDialog("sign-keep");
     else if (!state.signLeaveAsk && last.signLeaveAsk && state.signModal) focusDialog("sign-close");
-    if (state.signModal && last.signModal && last.signStatus !== state.signStatus && (state.signStatus === "declined" || state.signStatus === "cancelled" || state.signStatus === "expired" || state.signStatus === "error")) focusDialog("sign-retry");
+    if (state.signModal && last.signModal && last.signStatus !== state.signStatus && ((state.signStatus === "expired" || state.signStatus === "error"))) focusDialog("sign-retry");
     if (state.viewDoc && !last.viewDoc) {
       opener = document.activeElement;
       focusDialog("docv-close");
