@@ -1530,7 +1530,7 @@
       sub("other", "Other details"),
       // Their place in the business: title, then ownership percentage (decision owner-personal-details-grouped). Title is free text for every business type (decision owner-title-free-text); a sole proprietor starts with Owner and 100%, both editable; everyone else starts with an empty title (decision owner-title-starts-empty).
       f("role", "Title or role", "text", { placeholder: isSole() ? "" : isNonprofit() ? "For example, Executive Director or Treasurer" : "For example, Director or Managing member" }),
-      isNonprofit() ? null : f("pct", "Ownership percentage", "text", { placeholder: "For example, 40", hint: isSole() ? "" : (o && o.self ? "Enter your share, even if it's under 25%." : "") }),
+      isNonprofit() ? null : f("pct", "Ownership percentage", "percent", { placeholder: "For example, 40", hint: isSole() ? "" : (o && o.self ? "Enter your share, even if it's under 25%." : "") }),
       f("residence", "Country of residence", "select", { placeholder: "Choose a country", options: allCountries() }),
       f("email", "Email address", "text", { placeholder: "name@example.com" }),
       f("phone", "Phone number", "phone", { placeholder: "555 123 4567" }),
