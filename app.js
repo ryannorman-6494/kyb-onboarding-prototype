@@ -564,6 +564,8 @@
   const bizList = () => BIZ_STUBS[isCa() ? "Canada" : "United States"];
   // The country is already known before the applicant starts, so the lookup asks for the state or province instead, to narrow the search (decision business-lookup-state). "" means no state chosen. A saved choice that belongs to the other country is ignored.
   const findRegionCode = () => {
+    // Canada's business search takes no province: the country is known and the name is enough (decision ca-business-search-no-province).
+    if (isCa()) return "";
     const code = state.findState || "";
     return (isCa() ? CA_REGIONS : US_REGIONS).some((r) => r[0] === code) ? code : "";
   };
@@ -1970,13 +1972,13 @@
       setState({ findState: code, findIdx: 0, findOpen: false, findBusy: false, findResults: t ? searchBiz(state.findQ, code) : [] });
     };
     return html`<div class="find-row${caSearch ? " find-row--ca" : ""}" data-key="find-search">
-  <div class="find-country"><div class="field-head"><label class="field-label" for="f-findRegion">${isCa() ? "Province" : "State"}</label></div>${selectView({ id: "f-findRegion", value: region, placeholder: isCa() ? "Any province" : "Any state", pick: onRegion, options: [["", isCa() ? "Any province" : "Any state"]].concat((isCa() ? CA_REGIONS : US_REGIONS).map((r) => [r[0], r[1]])) })}</div>
+  ${!caSearch && html`<div class="find-country"><div class="field-head"><label class="field-label" for="f-findRegion">State</label></div>${selectView({ id: "f-findRegion", value: region, placeholder: "Any state", pick: onRegion, options: [["", "Any state"]].concat(US_REGIONS.map((r) => [r[0], r[1]])) })}</div>`}
   <div class="find-name"><div class="field-head"><label class="field-label" for="f-bizFind">Business name</label></div>
     <div class="combo combo--lead">
       <input class="input" id="f-bizFind" role="combobox" aria-expanded="${String(open)}" aria-controls="lb-bizFind" aria-autocomplete="list" aria-busy="${String(state.findBusy)}"${open && !(typed && state.findBusy) ? html` aria-activedescendant="lb-bizFind-opt-${idx}"` : ""} value="${state.findQ}" placeholder="${caSearch ? "Your registered business name" : "Start typing your business name"}" autocomplete="off" spellcheck="false" data-click="${on(() => setState({ findOpen: true }))}" data-focus="${on(() => { if (!state.findOpen) setState({ findOpen: true, findIdx: 0 }); })}" data-input="${on(onType)}" data-keydown="${on(keys)}" data-blur="${on(() => setTimeout(() => { if (state.findOpen) setState({ findOpen: false }); }, 160))}">
       <span class="combo-chev combo-chev--lead" aria-hidden="true">${icon("search", 16)}</span>
       ${open && html`<ul class="combo-list find-list" id="lb-bizFind" role="listbox" data-key="lb-find">
-        ${typed && state.findBusy ? html`<li class="combo-empty" role="status">Searching…</li>` : rows.length ? rows.map((x, i) => html`<li class="combo-opt find-opt${i === idx ? " is-active" : ""}" id="lb-bizFind-opt-${i}" role="option" aria-selected="${String(i === idx)}" data-mouseenter="${on(() => { if (state.findIdx !== i) setState({ findIdx: i }); })}" data-click="${on(() => pick(x))}"><span class="find-opt-name">${x.name}</span><span class="find-opt-addr">${x.address}</span>${x.reg && html`<span class="find-opt-addr">Registration number ${x.reg} · ${x.status}</span>`}</li>`) : html`<li class="combo-empty" role="status">${typed ? "No business found for “" + state.findQ.trim() + "”." + (caSearch ? " Try the legal name instead of a trade name, or a different province, or enter your details yourself." : " Check the spelling, or enter your details yourself.") : "No businesses to suggest here. Type the name, or enter your details yourself."}</li>`}
+        ${typed && state.findBusy ? html`<li class="combo-empty" role="status">Searching…</li>` : rows.length ? rows.map((x, i) => html`<li class="combo-opt find-opt${i === idx ? " is-active" : ""}" id="lb-bizFind-opt-${i}" role="option" aria-selected="${String(i === idx)}" data-mouseenter="${on(() => { if (state.findIdx !== i) setState({ findIdx: i }); })}" data-click="${on(() => pick(x))}"><span class="find-opt-name">${x.name}</span><span class="find-opt-addr">${x.address}</span>${x.reg && html`<span class="find-opt-addr">Registration number ${x.reg} · ${x.status}</span>`}</li>`) : html`<li class="combo-empty" role="status">${typed ? "No business found for “" + state.findQ.trim() + "”." + (caSearch ? " Try the legal name instead of a trade name, or enter your details yourself." : " Check the spelling, or enter your details yourself.") : "No businesses to suggest here. Type the name, or enter your details yourself."}</li>`}
         ${typed && !state.findBusy && state.findResults.length > rows.length && html`<li class="combo-empty">${state.findResults.length - rows.length} more. Keep typing to narrow the list.</li>`}
         <li class="combo-opt find-manual-opt${idx === rows.length ? " is-active" : ""}" id="lb-bizFind-opt-${rows.length}" role="option" aria-selected="${String(idx === rows.length)}" data-mouseenter="${on(() => { if (state.findIdx !== rows.length) setState({ findIdx: rows.length }); })}" data-click="${on(manual)}">Can't find it? Enter details manually</li>
       </ul>`}
@@ -3606,7 +3608,6 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
     <ul class="help-list">
       <li><span class="help-label">Email</span><span class="help-value">${SUPPORT_EMAIL}</span><span class="help-note">We aim to reply as soon as possible</span></li>
     </ul>
-    <p class="dialog-foot">${icon("lock", 14)}We will never ask for your full SSN, password or bank login over email.</p>
   </div>
 </div>`;
   }
