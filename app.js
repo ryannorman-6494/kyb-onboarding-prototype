@@ -468,7 +468,7 @@
     institution: "", transit: "",
     legalProceedings: "", legalProceedingsWhy: "", priorTermination: "", priorTerminationWhy: "",
     taxLiens: "", taxLiensWhy: "", msb: "",
-    matchConsent: false, ofacAck: false,
+    matchConsent: false, ofacAck: false, creditConsent: false,
   };
 
   // Canada's made-up business is a corporation, so its name ends Inc. rather than LLC (decision ca-no-llc-structure).
@@ -504,7 +504,7 @@
     accountType: "Business checking", routing: "323075880",
     accountNumber: "1234 5678 4417", institution: "003", transit: "00172",
     legalProceedings: "no", priorTermination: "no", taxLiens: "no", msb: "no",
-    matchConsent: true, ofacAck: true
+    matchConsent: true, ofacAck: true, creditConsent: true
   });
 
   // Business category is a merchant category code (MCC). The full list lives in mcc-codes.js, but the applicant only sees
@@ -1678,10 +1678,15 @@
           a.taxLiens === "yes" ? fld("taxLiensWhy", "Amount and current status", "long", { span: true, conditional: true, placeholder: "How much, and where it stands now." }) : null,
           ca ? null : fld("msb", "Are you a money service business?", "yn", { span: true, hint: "Check cashing, money transfer, currency exchange or cryptocurrency. Most businesses aren't." })
         ], { pinId: "yes-is-not-no" }),
-        card("s5-consent", ca ? "A consent we have to collect" : "Two consents we have to collect", "", [
+        // Soft credit check consent added 2026-12-14 for both Canada and the USA (register soft-credit-check-consent).
+        card("s5-consent", ca ? "Two consents we have to collect" : "Three consents we have to collect", "", [
           fld("matchConsent", "I agree to a check of the card networks' list of businesses whose card payment agreements were ended", "check", { span: true, hint: "Also called a MATCH check, or a Terminated Merchant File (TMF) check. Mastercard requires it for every merchant account." }),
-          ca ? null : fld("ofacAck", "I understand we'll check your name against the US government sanctions list", "check", { span: true, hint: "Known as screening by the Office of Foreign Assets Control (OFAC). Every US merchant goes through it." })
-        ], { assurance: ca ? "This is a consent, not a credit check. It doesn't touch your personal credit score." : "These are consents, not credit checks. Neither one touches your personal credit score." })
+          ca ? null : fld("ofacAck", "I understand we'll check your name against the US government sanctions list", "check", { span: true, hint: "Known as screening by the Office of Foreign Assets Control (OFAC). Every US merchant goes through it." }),
+          // Label names the business so it is clear whose details are checked; hint changes for sole proprietors and non-profits (register soft-credit-check-consent). Sole proprietor hint wording is a placeholder until Compliance confirms.
+          fld("creditConsent", "I agree to a soft credit check on " + (String(state.a.dba || "").trim() || String(isSole() ? "" : state.a.legalName || "").trim() || "the " + orgWord()), "check", { span: true, hint: isSole()
+            ? (String(state.a.dba || "").trim() || "Your business") + " is run by you, so the check may use your details. A soft credit check doesn't leave a footprint on a credit report."
+            : "A soft credit check on " + (String(state.a.dba || "").trim() || String(state.a.legalName || "").trim() || "the " + orgWord()) + " doesn't leave a footprint on its credit report." })
+        ])
       ];
     }
     return [];
@@ -1693,7 +1698,7 @@
       2: { t: "Why are we asking?", b: isNonprofit() ? "Anti-money-laundering rules mean the people who run an organization, such as directors or trustees, have to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first." : "Anti-money-laundering rules mean anyone controlling 25% or more of a business has to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first, even if you own less than 25%.", p: [(isNonprofit() ? "" : (ca ? "SIN" : "SSN") + " and ") + "ID numbers go straight to our verification partner", "Never stored on Xplor systems, never visible to Xplor staff", "Owners can fill in their own part by link, so you're never blocked"] },
       3: { t: "Why are we asking?", b: "This isn't a credit check. Your answers help us see what a normal day looks like for you.", p: ["Best guesses are expected, and nothing here is a commitment", "Telling us the history now is faster than us finding it later", "None of it changes the rate you pay"] },
       4: { t: "Why are we asking?", b: ca ? "This is the account your payouts are paid into. A Canadian bank account can't be checked automatically, so we ask for proof of it here and a person checks it after you submit." : "This is the account your payouts are paid into. Our verification partner checks it after you submit, so your payouts go where they should.", p: ["You can change this account later", "Extra accounts are optional and can be added after approval"] },
-      5: { t: "Why are we asking?", b: "Card networks and regulators require these exact questions on every application. If you answer yes to any of them, a person reviews your application.", p: ["Consents shown here are not credit checks", "None of this affects your personal credit score", "You can explain anything in your own words"] },
+      5: { t: "Why are we asking?", b: "Card networks and regulators require these exact questions on every application. If you answer yes to any of them, a person reviews your application.", p: ["The credit check on the business is a soft check, so it doesn't leave a footprint on the business's credit report", "You can explain anything in your own words"] },
       6: { t: "Why are we asking?", b: "Documents are one way our verification partner can confirm the details you've given. They're optional, so you can submit without them.", p: ["Stored encrypted", "Shared only with your verification partner", "Swap out or delete any file before you submit"] },
       7: { t: "What gets sent", b: "One package: your " + orgWord() + " record, the identity and sanctions checks we've already run, " + (isNonprofit() ? "who runs the organization" : "ownership") + ", bank verification, your declarations and the signed agreement.", p: ["Anything missing comes back as one clear request", "A signed copy of the agreement is emailed to you"] }
     }[step];
@@ -2421,11 +2426,11 @@
         <ol class="em-steps">
           ${existing ? html`${step(1, "Sign in", "Use your existing username and password.")}
           ${step(2, "Open your application", "You'll see it waiting for you as soon as you're in.")}
-          ${step(3, "Tell us about your business", "Answer a few questions, and you'll be ready to take payments.")}` : html`${step(1, "Sign in", "Use the username and temporary password above.")}
+          ${step(3, "Tell us about your business", "Answer a few questions, and we'll review your application.")}` : html`${step(1, "Sign in", "Use the username and temporary password above.")}
           ${step(2, "Choose a new password", "We'll ask you to replace the temporary one straight away.")}
-          ${step(3, "Start your application", "Tell us about your business, and you'll be ready to take payments.")}`}
+          ${step(3, "Start your application", "Tell us about your business, and we'll review your application.")}`}
         </ol>
-        <div class="em-note"><strong>Didn't expect this email?</strong> You can ignore it, and nothing will change. If you'd like to check, contact us at support@xplorpay.example.</div>
+        <div class="em-note"><strong>Didn't expect this email?</strong> You can ignore it, and nothing will change. If you'd like to check, contact us at onboarding.payments@xplortechnologies.com.</div>
       </div>
     </div>
     <p class="em-foot">This email was sent to dana@riversidepilates.example because ${existing ? "a new application was started on your Xplor Pay account" : "an Xplor Pay account was set up for you"}.<br>&copy; Xplor Technologies. All rights reserved.</p>
@@ -2993,7 +2998,7 @@
       expired: { title: "The signing window timed out", modal: "The signing window was open too long, so it closed. Nothing was signed. Start again to get a fresh one." },
       error: { title: "We couldn't open the agreement", card: "Nothing was signed. Try again, or contact us if it keeps happening.", modal: "Nothing was signed. Try again, or contact us if it keeps happening." }
     },
-    contact: () => "Call us on " + SUPPORT_PHONE + " or email support@xplorpay.example.",
+    contact: () => "Email us at " + SUPPORT_EMAIL + ".",
     modal: { loadingTitle: "Opening your agreement", loadingSub: "The agreement will appear here when it's ready.", readySub: "Read the agreement, then sign.", closeLabel: "Close the signing window", leaveTitle: "Leave without signing?", leaveBody: "Nothing in this window is kept. You can open the agreement again at any time.", keep: "Keep signing", leave: "Leave" },
     mock: { badge: "Mock mode", note: "Prototype only. The real window is Docusign's, and these buttons stand in for what it reports back.", frameNote: "Approximates the focused-view layout.", signTab: "Sign here", signedTab: "Signed", urlFails: "The next request for a signing link fails", backendPending: "Our system takes longer than 7 seconds to confirm the signature (the first check says pending)" },
     say: { loading: "Opening the agreement.", ready: "The agreement is ready to sign.", expired: "The signing window timed out.", error: "We couldn't open the agreement.", checking: "You've signed. We're recording your signature, which can take a few seconds.", delayed: "We're still confirming your signature.", signed: "Signed. You can submit your application." }
@@ -3585,9 +3590,8 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
 </div></div></div>`;
   }
 
-  // Contact options. The number is a placeholder (555-01xx is reserved for fiction).
-  const SUPPORT_PHONE = "1-800-555-0100";
-  const SUPPORT_HOURS = "7 AM–7 PM PT, Monday to Friday";
+  // Contact option. Email is the only contact method (no phone number).
+  const SUPPORT_EMAIL = "onboarding.payments@xplortechnologies.com";
   function helpView() {
     return html`<div class="backdrop" data-key="help">
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
@@ -3600,10 +3604,9 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
       <button type="button" class="icon-btn" id="help-close" aria-label="Close" data-click="${on(closeHelp)}">${icon("x", 16)}</button>
     </div>
     <ul class="help-list">
-      <li><span class="help-label">Call us</span><span class="help-value mono">${SUPPORT_PHONE}</span><span class="help-note">${SUPPORT_HOURS}</span></li>
-      <li><span class="help-label">Email</span><span class="help-value">support@xplorpay.example</span><span class="help-note">We reply within one business day</span></li>
+      <li><span class="help-label">Email</span><span class="help-value">${SUPPORT_EMAIL}</span><span class="help-note">We aim to reply as soon as possible</span></li>
     </ul>
-    <p class="dialog-foot">${icon("lock", 14)}We will never ask for your full SSN, password or bank login over phone or text.</p>
+    <p class="dialog-foot">${icon("lock", 14)}We will never ask for your full SSN, password or bank login over email.</p>
   </div>
 </div>`;
   }
