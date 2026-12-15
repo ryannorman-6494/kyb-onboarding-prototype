@@ -1212,6 +1212,7 @@
     if (key === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v).trim())) return "Enter an email like name@example.com.";
     if (key === "phone") { const pp = phoneParts(f.id, v); if (pp.digits.length < (pp.code === "1" ? 10 : 6)) return "Enter the full number, including the area code."; }
     if (DATE_KEYS.indexOf(key) > -1) { const p = dateProblem(key, v); if (p) return p; }
+    if (key === "idNumber" && f.idKind && ID_WORDS[f.idKind]) { const w = ID_WORDS[f.idKind], t = String(v).trim(); if (t.length < w.min || t.length > w.max || !w.re.test(t)) return w.err(); }
     if (key === "natId" && d.length !== 9) return ca ? "Enter all 9 digits of your SIN." : "Enter all 9 digits of your SSN.";
     if (key === "routing" && d.length !== 9) return "Enter all 9 digits of your routing number.";
     if (key === "institution" && d.length !== 3) return "Enter all 3 digits of your institution number.";
@@ -1493,6 +1494,15 @@
   }
   const ownerDone = (o) => { const p = ownerProgress(o); return p.have === p.need; };
 
+  // What the ID number, expiry and issuing-country boxes are called and checked as depends on the ID type chosen (decision id-fields-follow-type).
+  // The shapes are deliberately loose: licence numbers differ by state and province, and a national ID card by country.
+  // Passport numbers are 6 to 9 letters and digits, the longest an ID document number can be in the machine-readable zone.
+  const idKindOf = (type) => (/^Driver/.test(type || "") ? "licence" : type === "Passport" ? "passport" : type === "National ID card" ? "national" : "");
+  const ID_WORDS = {
+    licence: { number: () => "Driver's " + licWord() + " number", expiry: () => "Driver's " + licWord() + " expiry date", country: () => "Issuing country", ph: "For example, D1234567", min: 4, max: 20, re: /^[A-Za-z0-9][A-Za-z0-9 -]*$/, err: () => "Enter the number printed on the " + licWord() + ". Use letters and numbers, 4 to 20 characters." },
+    passport: { number: () => "Passport number", expiry: () => "Passport expiry date", country: () => "Passport issuing country", ph: "For example, A12345678", min: 6, max: 9, re: /^[A-Za-z0-9]+$/, err: () => "Enter the passport number from the photo page. It has 6 to 9 letters and numbers, with no spaces." },
+    national: { number: () => "National ID number", expiry: () => "ID card expiry date", country: () => "ID card issuing country", ph: "The number printed on the card", min: 5, max: 20, re: /^[A-Za-z0-9][A-Za-z0-9 -]*$/, err: () => "Enter the number printed on the ID card. Use letters and numbers, 5 to 20 characters." }
+  };
   function ownerFields(o) {
     return ownerFieldList(o).filter(Boolean);
   }
@@ -1502,6 +1512,7 @@
     const ca = isCa();
     const f = (key, label, kind, opts) => fld(p + key, label, kind, Object.assign({ dflt: d[key] }, opts));
     const sub = (key, label) => ({ id: p + "hdg_" + key, label: label, kind: "heading", required: false });
+    const idk = idKindOf(ownerVal(o, "idType")), idw = ID_WORDS[idk];
     // Two sections (decision owner-form-id-first): everything an ID shows comes first, so a person can fill it in from the card in their hand, then whatever is left.
     return [
       sub("id", "Details from the ID"),
@@ -1513,9 +1524,9 @@
       f("nationality", "Nationality", "select", { placeholder: "Choose a country", options: allCountries() }),
       f("home", "Home address", "address", { span: true, placeholder: addressPh() }),
       f("idType", "Government ID type", "select", { placeholder: "Choose an ID type", options: ["Driver's " + licWord(), "Passport", "National ID card"] }),
-      f("idNumber", "Government ID number", "masked", { sensitive: true, placeholder: "For example, D1234567" }),
-      f("idExpiry", "ID expiry date", "mono", { placeholder: datePh() }),
-      f("idCountry", "ID issuing country", "select", { placeholder: "Choose a country", options: countries() }),
+      Object.assign(f("idNumber", idw ? idw.number() : "Government ID number", "masked", { sensitive: true, placeholder: idw ? idw.ph : "Choose an ID type first" }), { idKind: idk }),
+      f("idExpiry", idw ? idw.expiry() : "ID expiry date", "mono", { placeholder: datePh() }),
+      f("idCountry", idw ? idw.country() : "ID issuing country", "select", { placeholder: "Choose a country", options: countries() }),
       sub("other", "Other details"),
       // Their place in the business: title, then ownership percentage (decision owner-personal-details-grouped). Title is free text for every business type (decision owner-title-free-text); a sole proprietor starts with Owner and 100%, both editable; everyone else starts with an empty title (decision owner-title-starts-empty).
       f("role", "Title or role", "text", { placeholder: isSole() ? "" : isNonprofit() ? "For example, Executive Director or Treasurer" : "For example, Director or Managing member" }),

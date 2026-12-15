@@ -4209,6 +4209,26 @@ window.DECISIONS = [
     "tradeoff": "One more thing to type for every applicant. Step 2's progress and the step 7 signatory title stay empty until they do.",
     "by": "Ryan",
     "when": "2026-12-15"
+  },
+  {
+    "id": "id-fields-follow-type",
+    "area": "Fields",
+    "where": "Step 2 · Owner card, Government ID",
+    "t": "The ID number, expiry date and issuing country are named, hinted and checked for the ID type chosen",
+    "b": "Ryan, 2026-12-15: with one generic 'Government ID number' box, a person holding a passport could not tell what to type. Now the three boxes follow the ID type. Driver's licence: 'Driver's licence number' (license in the US), placeholder 'For example, D1234567', letters, digits, spaces and hyphens, 4 to 20 characters; expiry 'Driver's licence expiry date'; 'Issuing country'. Passport: 'Passport number', placeholder 'For example, A12345678', 6 to 9 letters and digits with no spaces; 'Passport expiry date'; 'Passport issuing country'. National ID card: 'National ID number', placeholder 'The number printed on the card', letters, digits, spaces and hyphens, 5 to 20 characters; 'ID card expiry date'; 'ID card issuing country'. Before a type is chosen the labels stay generic and the number box says 'Choose an ID type first'. The rules are deliberately loose.",
+    "tradeoff": "The rules come from general knowledge, not from a source: licence numbers differ by state and province and national ID cards by country, so a real valid number could be rejected, which would block a person. Passport length (6 to 9) is the machine-readable-zone limit. Compliance or Trulioo should confirm before these are tightened. Changing the type keeps the number typed, and it is re-checked against the new rule.",
+    "by": "Ryan",
+    "when": "2026-12-15"
+  },
+  {
+    "id": "owners-confirm-section-gap",
+    "area": "Layout",
+    "where": "Step 2 · Owners, add button and confirmation card",
+    "t": "The confirmation card sits a section gap below the add-owner button; the button stays a group gap below the owner cards",
+    "b": "Ryan, 2026-12-15: the add button and the card with the 'I've added myself and every owner' tick were too close together. The gap between them now uses the space/gap/section token (32px). The gap between the last owner card and the add button stays space/gap/group (16px). Done as extra top margin on the confirmation card, the same way a bare person card gets a section gap above it.",
+    "tradeoff": "The confirmation card is visibly separate from the list of owners, which is the point; the step gets 16px taller.",
+    "by": "Ryan",
+    "when": "2026-12-15"
   }
 ];
 
