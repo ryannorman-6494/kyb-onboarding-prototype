@@ -316,8 +316,8 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .affix--secure input[readonly] { cursor: default; }
 /* Yes / No as two separate selectable pills (the original look; replaces the Segmented control). The chosen pill keeps a 2px brand ring. */
 .yn { display: inline-flex; gap: var(--space-gap-related); }
-/* Atlas Choice chip (large): no fill at rest, 1px border/default; hover bg/hover + border/strong; pressed bg/neutral/active; selected bg/brand/subtle + 2px border/brand. Hugs its label (no min-width). */
-.yn-btn { height: var(--size-control-large); padding: 0 var(--component-button-padding-x-large); border: none; border-radius: var(--radius-full); background: transparent; box-shadow: inset 0 0 0 1px var(--color-border-default); font: var(--font-control-default); letter-spacing: var(--type-control-default-letter-spacing); color: var(--color-text-primary); cursor: pointer; }
+/* Atlas Choice chip (large): white fill at rest (so it still shows on a selected, tinted card; decision choice-chip-white-fill), 1px border/default; hover bg/hover + border/strong; pressed bg/neutral/active; selected bg/brand/subtle + 2px border/brand. Hugs its label (no min-width). */
+.yn-btn { height: var(--size-control-large); padding: 0 var(--component-button-padding-x-large); border: none; border-radius: var(--radius-full); background: var(--color-background-surface-raised-1); box-shadow: inset 0 0 0 1px var(--color-border-default); font: var(--font-control-default); letter-spacing: var(--type-control-default-letter-spacing); color: var(--color-text-primary); cursor: pointer; }
 .yn--pills { flex-wrap: wrap; }
 .yn-btn:hover { background: var(--color-background-hover); box-shadow: inset 0 0 0 1px var(--color-border-strong); }
 .yn-btn:active { background: var(--color-background-neutral-active); box-shadow: inset 0 0 0 1px var(--color-border-strong); }

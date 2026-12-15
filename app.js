@@ -561,6 +561,8 @@
   };
   // Canada uses Trulioo Business Search, not KYB Prefill (decision ca-business-search). Its candidates carry a registration number, the jurisdiction of incorporation and a status, so the stand-ins do too. The numbers are made up for the prototype.
   BIZ_STUBS["Canada"].forEach((x, i) => { x.prov = (/,\s*([A-Z]{2})\s+[A-Z0-9]/.exec(x.address) || [])[1] || ""; x.reg = x.prov + (1000100 + i * 37); x.status = i === 5 ? "Out of Business" : "Active"; });
+  // The US KYB Prefill result carries the business's EIN, so each stand-in has a made-up one (decision us-prefill-fills-ein). Canada's Business Search returns no business number, so none there.
+  BIZ_STUBS["United States"].forEach((x, i) => { x.ein = String(10 + (i * 7) % 89) + "-" + String(4417208 + i * 131071).slice(0, 7); });
   const bizList = () => BIZ_STUBS[isCa() ? "Canada" : "United States"];
   // The country is already known before the applicant starts, so the lookup asks for the state or province instead, to narrow the search (decision business-lookup-state). "" means no state chosen. A saved choice that belongs to the other country is ignored.
   const findRegionCode = () => {
@@ -975,7 +977,7 @@
       // A sole proprietor is the only person listed. Everyone else now opens step 2 on their own form too (decision owner-form-open-by-default), rather than an empty list with an Add myself button.
       owners: t === "individual"
         ? [{ id: 1, name: "You", initials: "?", pct: 100, role: "Owner", status: "pending", self: true }]
-        : (!ownerGridNew() || state.owners.some((o) => o.self) ? state.owners.map((o) => (t === "non-profit" && o.me && o.added ? Object.assign({}, o, { role: "Director", pct: 10 }) : o)) : state.owners.concat([selfOwner(state.owners)])),
+        : (!ownerGridNew() || state.owners.some((o) => o.self) ? state.owners.map((o) => (t === "non-profit" && o.me && o.added ? Object.assign({}, o, { role: "", pct: 10 }) : o)) : state.owners.concat([selfOwner(state.owners)])),
       a: Object.assign({}, state.a, t === "individual" ? { structure: "Sole proprietor" } : t === "non-profit" ? { structure: "" } : {})
     });
   }
@@ -1515,8 +1517,8 @@
       f("idExpiry", "ID expiry date", "mono", { placeholder: datePh() }),
       f("idCountry", "ID issuing country", "select", { placeholder: "Choose a country", options: countries() }),
       sub("other", "Other details"),
-      // Their place in the business: title, then ownership percentage (decision owner-personal-details-grouped). Title is free text for every business type (decision owner-title-free-text); a sole proprietor starts with Owner and 100%, both editable.
-      f("role", "Title or role", "text", { placeholder: "For example, Director" }),
+      // Their place in the business: title, then ownership percentage (decision owner-personal-details-grouped). Title is free text for every business type (decision owner-title-free-text); a sole proprietor starts with Owner and 100%, both editable; everyone else starts with an empty title (decision owner-title-starts-empty).
+      f("role", "Title or role", "text", { placeholder: isSole() ? "" : isNonprofit() ? "For example, Executive Director or Treasurer" : "For example, Director or Managing member" }),
       isNonprofit() ? null : f("pct", "Ownership percentage", "text", { placeholder: "For example, 40", hint: isSole() ? "" : (o && o.self ? "Enter your share, even if it's under 25%." : "") }),
       f("residence", "Country of residence", "select", { placeholder: "Choose a country", options: allCountries() }),
       f("email", "Email address", "text", { placeholder: "name@example.com" }),
@@ -1909,7 +1911,7 @@
     };
     if (state.findPicked) {
       const x = state.findPicked;
-      return html`<div class="callout callout--positive find-picked" role="status" data-key="find-picked">${icon("circle-check", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${x.name}</strong><span>${x.address}.${x.reg ? " Registration number " + x.reg + "." : ""} ${isCa() ? "We filled in the name, address and province of incorporation below. Check they match your registration." : "We filled in the name and address below. Check they match your registration."}</span></div><div class="callout-actions"><button type="button" class="btn btn-outline btn-small" data-click="${on(reset)}">Search again</button></div></div></div>`;
+      return html`<div class="callout callout--positive find-picked" role="status" data-key="find-picked">${icon("circle-check", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">${x.name}</strong><span>${x.address}.${x.reg ? " Registration number " + x.reg + "." : ""} ${isCa() ? "We filled in the name, address and province of incorporation below. Check they match your registration." : "We filled in the name, address and EIN below. Check they match your registration."}</span></div><div class="callout-actions"><button type="button" class="btn btn-outline btn-small" data-click="${on(reset)}">Search again</button></div></div></div>`;
     }
     if (state.findManual) {
       return html`<p class="small-note find-manual-note" data-key="find-manual">You're entering your details yourself. <button type="button" class="btn-link" data-click="${on(reset)}">Search for my business instead</button></p>`;
@@ -1935,7 +1937,7 @@
       const provName = isCa() && x.prov ? (CA_REGIONS.find((r) => r[0] === x.prov) || [])[1] || "" : "";
       setState((s) => ({
         findPicked: x, findRevealed: true, findOpen: false, findQ: "", findSearched: "", findResults: [], findBusy: false,
-        a: Object.assign({}, s.a, { legalName: x.name, regAddress: x.address }, provName ? { stateInc: provName } : {}),
+        a: Object.assign({}, s.a, { legalName: x.name, regAddress: x.address }, provName ? { stateInc: provName } : {}, x.ein ? { ein: x.ein } : {}),
         addrParts: Object.assign({}, s.addrParts, { regAddress: addrParse(x.address) }),
         addrManual: Object.assign({}, s.addrManual, { regAddress: true }),
         addrQ: Object.assign({}, s.addrQ, { regAddress: "" })
@@ -2749,7 +2751,7 @@
   // title and the share still unaccounted for, exactly as the button used to; every box stays editable.
   function selfOwner(owners) {
     const left = Math.max(25, 100 - owners.reduce((x, o) => x + (ownerInfo(o).pct || 0), 0));
-    return { id: Date.now(), name: "New owner", initials: "\u2014", pct: isNonprofit() ? 10 : left, role: isNonprofit() ? "Director" : "Owner and CEO", status: "pending", self: true, added: true, me: true };
+    return { id: Date.now(), name: "New owner", initials: "\u2014", pct: isNonprofit() ? 10 : left, role: "", status: "pending", self: true, added: true, me: true };
   }
 
   function step2View(v) {

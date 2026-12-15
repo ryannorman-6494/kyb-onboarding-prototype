@@ -723,7 +723,7 @@ window.DECISIONS = [
     "area": "Flow",
     "where": "Step 2 · Owners",
     "t": "“Add myself” on step 2, for an applicant who is also an owner",
-    "b": "When no owner is marked as the applicant, step 2 offers “Add myself as an owner” (“as a director or trustee” for a non-profit) above “Add an owner or director”. It adds a card for the applicant with their email and phone from step 1, the title “Owner / CEO” (“Director” for a non-profit) and whatever share is still unaccounted for, so a sole owner sees 100%. Nothing else is guessed: name, date of birth, address and ID stay blank, and every field can be edited. The button disappears once the applicant is added. Because the card is the applicant's own, the confirmation screen and the step 7 signatory title treat it as theirs. The persona test that prompted this had a sole owner retype their email, phone and title, and start from the defaults “Director” and “10%”. Their card has no “Send them a link” button, since they are the one filling it in. Update, 2026-11-25 (Ryan): the button is gone. The applicant's own form is there from the start with the same prefill (owner-form-open-by-default). The button remains under the 'Accordions on thirds (old)' prototype option.",
+    "b": "When no owner is marked as the applicant, step 2 offers “Add myself as an owner” (“as a director or trustee” for a non-profit) above “Add an owner or director”. It adds a card for the applicant with their email and phone from step 1, the title “Owner / CEO” (“Director” for a non-profit) and whatever share is still unaccounted for, so a sole owner sees 100%. Nothing else is guessed: name, date of birth, address and ID stay blank, and every field can be edited. The button disappears once the applicant is added. Because the card is the applicant's own, the confirmation screen and the step 7 signatory title treat it as theirs. The persona test that prompted this had a sole owner retype their email, phone and title, and start from the defaults “Director” and “10%”. Their card has no “Send them a link” button, since they are the one filling it in. Update, 2026-11-25 (Ryan): the button is gone. The applicant's own form is there from the start with the same prefill (owner-form-open-by-default). The button remains under the 'Accordions on thirds (old)' prototype option. Update, 2026-12-15 (Ryan): the applicant's own title now starts empty (sole proprietor: Owner); see owner-title-starts-empty.",
     "tradeoff": "Decision 69 starts owners empty because the applicant is often not an owner, and that still holds: nobody is added until they click. The 100% default is wrong for someone with partners, who must edit it, and it shows plainly in the ownership bar. The plain “Add an owner or director” button is unchanged and still starts at “Director” and 10%.",
     "by": "Ryan",
     "when": "2026-10-07"
@@ -843,7 +843,7 @@ window.DECISIONS = [
     "area": "Flow",
     "where": "Step 7 · Sign it off",
     "t": "Signatory title fills from the first owner even when added with the plain button",
-    "b": "The step 7 signatory title now fills from the first owner's title when no owner is marked as the applicant, the same way the signatory name already follows the first owner. An owner added with the plain “Add an owner or director” button therefore carries their title (“Director” until edited) into step 7 instead of leaving the field empty; “Add myself” is unchanged and still gives “Owner / CEO”. Update, 2026-11-11: the Sign it off card is now at the end of step 6, not step 7 (sign-on-step-6). The fallback behaves the same. Update, 2026-11-11 (later): the Sign it off card is back at the end of step 7, as the last thing before Submit (sign-back-on-step-7); where this entry says step 6, read step 7.",
+    "b": "The step 7 signatory title now fills from the first owner's title when no owner is marked as the applicant, the same way the signatory name already follows the first owner. An owner added with the plain “Add an owner or director” button therefore carries their title (“Director” until edited) into step 7 instead of leaving the field empty; “Add myself” is unchanged and still gives “Owner / CEO”. Update, 2026-11-11: the Sign it off card is now at the end of step 6, not step 7 (sign-on-step-6). The fallback behaves the same. Update, 2026-11-11 (later): the Sign it off card is back at the end of step 7, as the last thing before Submit (sign-back-on-step-7); where this entry says step 6, read step 7. Update, 2026-12-15 (Ryan): the applicant's own title now starts empty (sole proprietor: Owner); see owner-title-starts-empty.",
     "tradeoff": "The default “Director” is a placeholder, not a fact: a signer who is the owner must still change it, and it is now prefilled where before it forced a deliberate entry. The field stays editable and required.",
     "by": "Ryan",
     "when": "2026-10-12"
@@ -1835,7 +1835,7 @@ window.DECISIONS = [
     "area": "Copy",
     "where": "Step 2 · Owner card, Title / role",
     "t": "Title is free text for every business type",
-    "b": "From the refinement session with engineering: the Title / role field on the owner card is a plain text box for companies, non-profits and government bodies, not a dropdown of Owner / CEO, Director, Managing partner, Company secretary and Officer. People hold titles the list did not cover. Starting values stay as they were (Owner / CEO for Add myself on a company, Director for a plain add and for non-profits) and the applicant types over them. The title still carries into the step 7 signatory title.",
+    "b": "From the refinement session with engineering: the Title / role field on the owner card is a plain text box for companies, non-profits and government bodies, not a dropdown of Owner / CEO, Director, Managing partner, Company secretary and Officer. People hold titles the list did not cover. Starting values stay as they were (Owner / CEO for Add myself on a company, Director for a plain add and for non-profits) and the applicant types over them. The title still carries into the step 7 signatory title. Update, 2026-12-15 (Ryan): the applicant's own title now starts empty (sole proprietor: Owner); see owner-title-starts-empty.",
     "tradeoff": "Free text means titles will not be consistent, so anything downstream that reads the title (screening, reports) cannot rely on a fixed set of values. It is a required field.",
     "by": "Ryan",
     "when": "2026-11-05"
@@ -4177,6 +4177,36 @@ window.DECISIONS = [
     "t": "Canada's business search asks only for the business name, with no province box",
     "b": "Ryan, 2026-12-15: Business Search uses the country, which the system already knows before this question, and then the business name, so the province input is removed. The US keeps its optional state box. The 'try a different province' advice is gone from the no-results message. Picking a result still fills the province of incorporation from the result (ca-province-prefilled). This reverses the province box described in ca-business-search.",
     "tradeoff": "A name shared by businesses in several provinces cannot be narrowed before searching; the registered address on each candidate tells them apart.",
+    "by": "Ryan",
+    "when": "2026-12-15"
+  },
+  {
+    "id": "choice-chip-white-fill",
+    "area": "Components",
+    "where": "Choice chips (Yes/No and option pills), including the non-profit type inside the selected business-type card",
+    "t": "Choice chips have a white fill at rest so they show inside a tinted card",
+    "b": "Ryan, 2026-12-15: choosing Non-profit or government opens the non-profit type chips inside the selected card, whose background is the pale brand tint. The chips had no fill, so their thin border nearly disappeared. They now have the white surface fill at rest everywhere. Hover, pressed and selected keep their own fills. This departs from the Atlas Choice chip's no-fill rest state, because Ryan said they should be white by default.",
+    "tradeoff": "A white chip on a white page looks the same as before; only on tinted surfaces does it differ from the Atlas no-fill state.",
+    "by": "Ryan",
+    "when": "2026-12-15"
+  },
+  {
+    "id": "us-prefill-fills-ein",
+    "area": "Flow",
+    "where": "Step 1 · Find your business (USA)",
+    "t": "Picking a US business from the search also fills its EIN; Canada fills no business number",
+    "b": "Ryan, 2026-12-15: a US KYB Prefill result normally includes the EIN, so each stand-in business in the prototype carries a made-up EIN and picking one fills the EIN box with the name and address; the green confirmation says the EIN was filled. Canada's Business Search does not return a business number, so nothing is filled there (see ca-business-search). The EINs are invented for the prototype and every business has a different one, including businesses that share a name.",
+    "tradeoff": "This relies on KYB Prefill returning an EIN for the business; the prototype assumes it does and has not checked a real response. A wrong or missing EIN in the registry data would be filled as is, so the confirmation still asks the applicant to check.",
+    "by": "Ryan",
+    "when": "2026-12-15"
+  },
+  {
+    "id": "owner-title-starts-empty",
+    "area": "Copy",
+    "where": "Step 2 · Owner card, Title or role",
+    "t": "The applicant's own title starts empty, with a placeholder; a sole proprietor still starts with Owner",
+    "b": "Ryan, 2026-12-15: the applicant's own owner card no longer starts with 'Owner and CEO' (Director for a non-profit). The person filling in the form is often a person with significant control but not the CEO, and not always someone who owns over 25%, so any title is a guess. The title is also copied into the step 7 signatory title, so a wrong default would land on the signed agreement. The box is empty and required, and the placeholder reads 'For example, Director or Managing member'. A sole proprietor keeps 'Owner' with no placeholder, because the only person on a sole proprietorship is its owner. The plain 'Add an owner or director' button already started empty. This replaces the starting values in owner-title-free-text, add-myself-as-owner and signatory-title-fallback. The share still defaults to what is left (not changed). Update, 2026-12-15 (Ryan): a non-profit gets its own placeholder, 'For example, Executive Director or Treasurer', because 'Managing member' is an LLC term and a non-profit's 'director' is often a board member.",
+    "tradeoff": "One more thing to type for every applicant. Step 2's progress and the step 7 signatory title stay empty until they do.",
     "by": "Ryan",
     "when": "2026-12-15"
   }
