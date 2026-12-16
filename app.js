@@ -976,7 +976,7 @@
     if (!email) return "";
     if (!SAVE_EMAIL_OK.test(email)) return "Enter an email like name@example.com.";
     const same = (x) => String(x || "").trim().toLowerCase() === email.toLowerCase();
-    if (state.owners.some((o) => o.self && same(ownerVal(o, "email"))) || same(state.a.email)) return "That's your own email. Use Add myself instead.";
+    if (state.owners.some((o) => o.self && same(ownerVal(o, "email"))) || same(state.a.email)) return "That's your own email. Enter the email of the person you're inviting.";
     if (state.owners.some((o) => o.id !== state.delegateTarget && o.status === "invited" && same(o.inviteEmail))) return "That address is already invited for another owner.";
     return "";
   }
@@ -2770,7 +2770,6 @@
   ${v.owners.map((o) => ownerView(o))}
   ${isCompany() && v.ownersOver100 && ERR.ownership && html`<div data-key="s2-total" data-error="1">${errView("ownership")}</div>`}
   ${errView("owners")}
-  ${!isSole() && !v.owners.some((o) => o.self) && html`<button type="button" class="add-row" data-key="add-self" data-click="${on(() => { const me = selfOwner(state.owners); setState({ owners: state.owners.concat([me]), openOwner: me.id }); })}">${icon("user", 16)}Add myself</button>`}
   ${!isSole() && !v.owners.some((o) => !o.done || Object.keys(ERR).some((k) => k.indexOf("o" + o.id + "_") === 0)) && html`<button type="button" class="add-row" data-key="add-owner" data-click="${on(addOwner)}">${icon("plus", 16)}${addLabel}</button>`}${isSole() ? "" : pin("owner-self-serve")}
   ${!isSole() && html`<div class="callout owners-confirm" data-key="owners-confirm"${ERR.ownersConfirm ? html` data-error="1"` : ""}><div class="callout-content"><label class="check"><input type="checkbox" id="f-owners-confirm"${attr("checked", !!state.ownersConfirmed)} data-change="${on((e) => setState({ ownersConfirmed: e.target.checked }))}"><span><span class="check-label">${isNonprofit() ? "I've added myself and every person " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who runs the organization" : "I've added myself and every owner " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who owns 25% or more"}${REQ}</span></span></label>${errView("ownersConfirm")}</div></div>`}
 </div>`;

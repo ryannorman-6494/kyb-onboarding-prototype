@@ -4319,6 +4319,16 @@ window.DECISIONS = [
     "tradeoff": "Not changed: the green filled tick on the completed step screens, the timeline dot, the large icon tile and the hero icon, which are already circles or larger marks; and the bullet ticks in the why popovers.",
     "by": "Ryan",
     "when": "2026-12-16"
+  },
+  {
+    "id": "add-myself-button-removed",
+    "area": "Owners",
+    "where": "Step 2",
+    "t": "The Add myself button is removed; the applicant's own card is always added and cannot be deleted",
+    "b": "Ryan: the button is never shown in the prototype. The applicant's own owner card is added when they choose the business type (owner-form-open-by-default) and cannot be removed (self-owner-required), so nothing could bring the button back. The Add yourself to finish this step message stays as a safeguard, and the invite email message no longer points to Add myself.",
+    "tradeoff": "If a future route reaches step 2 with no applicant card, there is no button to add one; only the incomplete message.",
+    "by": "Ryan",
+    "when": "2026-12-16"
   }
 ];
 
