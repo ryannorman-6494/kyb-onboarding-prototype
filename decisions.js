@@ -3945,7 +3945,7 @@ window.DECISIONS = [
     "area": "Owners",
     "where": "Step 2, an open owner's form and the cards after it",
     "t": "Done sits below the owner's last card, outside it, with more room before a closed owner than before it",
-    "b": "The Done button that closes an open owner's form is no longer inside the last sub-card. It sits on its own just below all of that owner's cards, on the left, 20px under the last card (the same gap as between the cards). The gap from Done to a closed owner card that follows is 40px, double that, so Done reads as belonging to the open owner and not the closed one. Two closed owner cards keep the 20px gap they had. Ryan, 2026-12-07: moved out of the white container so it sits just below the sections, and spaced for visual separation to avoid confusion. Checked in the browser at desktop width: 20, 40 and 20px.",
+    "b": "The Done button that closes an open owner's form is no longer inside the last sub-card. It sits on its own just below all of that owner's cards, on the left, 20px under the last card (the same gap as between the cards). The gap from Done to a closed owner card that follows is 40px, double that, so Done reads as belonging to the open owner and not the closed one. Two closed owner cards keep the 20px gap they had. Ryan, 2026-12-07: moved out of the white container so it sits just below the sections, and spaced for visual separation to avoid confusion. Checked in the browser at desktop width: 20, 40 and 20px. Update, 2026-12-16 (Ryan): the Done button is now Save owner, with a secondary Save and add another owner beside it (see save-owner-and-add-another).",
     "tradeoff": "Done is now one more element between the cards and the next person, so a long open form pushes the closed cards further down. The earlier placement inside the last card (a code comment only, never a register entry) is replaced. Not checked at 420px.",
     "by": "Ryan",
     "when": "2026-12-07"
@@ -4255,7 +4255,7 @@ window.DECISIONS = [
     "area": "Owners",
     "where": "Step 2, confirmation checkbox",
     "t": "The owners confirmation checkbox sits on the page background, not in a card, indented by the card padding",
-    "b": "Ryan: in a card it looked too similar to the owner cards. The indent keeps the box where it was on screen.",
+    "b": "Ryan: in a card it looked too similar to the owner cards. The indent keeps the box where it was on screen. Update, 2026-12-16 (Ryan): superseded by owners-confirm-callout; the checkbox is in an info callout.",
     "tradeoff": "Loses the card border that showed the required state; the box itself still turns red on error.",
     "by": "Ryan",
     "when": "2026-12-16"
@@ -4287,6 +4287,36 @@ window.DECISIONS = [
     "t": "The Fields start as option is removed; the prototype always starts empty, and the sample business is reached by choosing Returning, in progress under Flow starts as",
     "b": "Ryan: Sample business only filled in the same data without the returning journey, so the one way to see it is the Returning options, which already load it. The ?data=sample address no longer does anything; links with link=returning still load the sample business.",
     "tradeoff": "A new Odin user can no longer be shown with the sample business pre-filled from the start; they start empty.",
+    "by": "Ryan",
+    "when": "2026-12-16"
+  },
+  {
+    "id": "save-owner-and-add-another",
+    "area": "Owners",
+    "where": "Step 2, under an open owner's form",
+    "t": "An open owner's form ends with Save owner and a secondary Save and add another owner; the add another owner or director button only shows when no owner is being edited",
+    "b": "Ryan: Done was replaced by Save owner, and Save and add another owner saves the person and opens a blank new owner in one click. While an owner is open the add button would repeat that, so it is hidden and comes back once the owner is saved. Update, 2026-12-16 (Ryan): Save and add another owner scrolls the page so the start of the new owner's form sits just below the sticky header.",
+    "tradeoff": "Add myself is unchanged and still shows while an owner is open. Save and add another owner does not check the form first, as Done did not.",
+    "by": "Ryan",
+    "when": "2026-12-16"
+  },
+  {
+    "id": "owners-confirm-callout",
+    "area": "Owners",
+    "where": "Step 2, confirmation checkbox",
+    "t": "The owners confirmation checkbox sits in an info callout (pale blue background, no border) instead of floating on the page background",
+    "b": "Ryan: on the background it looked loose, but a full card looked like the owner cards. The Atlas Callout in its info colours gives it a coloured background without looking like a card. Supersedes owners-confirm-no-card. The label keeps the primary text colour.",
+    "tradeoff": "Info blue is a tone also used for notes, so it may read as information rather than a required answer; the required star and the error state still show it is required.",
+    "by": "Ryan",
+    "when": "2026-12-16"
+  },
+  {
+    "id": "success-badges-circle-check",
+    "area": "Visual",
+    "where": "Done, Saved, Signed, Details received and Approved badges and the step list",
+    "t": "Badges and status text that say done or show success use a small check inside a circle, not a bare check",
+    "b": "Ryan: the bare check was too large. The circle-check icon (the same one already used on Uploaded and the toast) has a smaller check inside a circle, at 16px. Applies to the step list Done, the Saved status, section Done pills, owner Done pills, Details received, Signed and the approved tag.",
+    "tradeoff": "Not changed: the green filled tick on the completed step screens, the timeline dot, the large icon tile and the hero icon, which are already circles or larger marks; and the bullet ticks in the why popovers.",
     "by": "Ryan",
     "when": "2026-12-16"
   }

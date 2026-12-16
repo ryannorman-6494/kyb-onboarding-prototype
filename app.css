@@ -328,9 +328,9 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 /* Atlas Checkbox: a 16px box inside a 24px touch target, 2px focus ring offset by 2px. */
 .check { display: flex; align-items: flex-start; gap: var(--space-gap-related); cursor: pointer; }
 .check input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: var(--size-indicator-default); height: var(--size-indicator-default); margin: calc((var(--size-control-small) - var(--size-indicator-default)) / 2); border: var(--border-default) solid var(--color-border-strong); border-radius: var(--radius-small); background: var(--color-background-surface-raised-1); cursor: pointer; }
-/* The owners confirmation sits on the page background, indented by the card padding so the box still lines up with the owner avatars above it (decisions owners-confirm-card, owners-confirm-no-card). */
-.owners-confirm { padding: 0 var(--space-padding-hero); }
+/* The owners confirmation is an info callout (decisions owners-confirm-card, owners-confirm-no-card, owners-confirm-callout). Its text keeps the primary colour so the label reads like the other checkboxes. */
 .owners-confirm .check input { margin-left: 0; }
+.owners-confirm .check-label { color: var(--color-text-primary); }
 .check input:hover { border-color: var(--color-border-brand); }
 .check input:checked { background: var(--color-background-brand-default); border-color: var(--color-background-brand-default); }
 .check input:checked:hover { background: var(--color-background-brand-hover); border-color: var(--color-background-brand-hover); }
@@ -365,7 +365,7 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .person--bare .person-body { padding: 0; }
 /* An owner's form as step 1-style sub-cards under the person's name (decision owner-sub-cards). */
 .owner-cards { display: grid; gap: var(--space-gap-group); }
-.owner-done { display: flex; justify-content: flex-start; }
+.owner-done { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: var(--space-gap-related); }
 /* Edit sits beside Remove, in line with the person's name (decision owner-edit-and-remove-in-the-header). */
 .person-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-gap-related); }
 /* A new person's form gets a section's worth of room above it, so it reads as a separate thing from the people already in. */
