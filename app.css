@@ -133,7 +133,7 @@ button:focus-visible, input[type="checkbox"]:focus-visible {
 .callout-title { font: var(--font-body-bold); }
 .callout-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap-related); }
 .btn-small { height: var(--size-control-small); padding: 0 var(--component-button-padding-x-small); flex: none; font: var(--font-control-small); letter-spacing: var(--type-control-small-letter-spacing); } /* Atlas small Button label is 12/500 */
-.callout--warning { background: var(--color-background-warning-subtle); color: var(--color-text-primary); }
+.callout--warning { background: var(--color-background-warning-subtle); color: var(--color-text-warning); }
 /* The saved payout account (decision bank-saved-as-account): an icon tile, the bank, the account type with the last four digits, the holder, and the Re-enter details button at the end. */
 .bank-acct { display: flex; align-items: center; gap: var(--space-gap-group); margin-top: var(--space-gap-group); padding: var(--space-padding-surface); border-radius: var(--radius-default); background: var(--color-background-shell); }
 .bank-acct-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-gap-pair); }
@@ -142,9 +142,9 @@ button:focus-visible, input[type="checkbox"]:focus-visible {
 .bank-acct .btn { flex: none; }
 @media (max-width: 480px) { .bank-acct { flex-wrap: wrap; } .bank-acct .btn { margin-left: auto; } }
 .callout--warning > .i { color: var(--color-icon-warning); }
-/* Atlas Callout: the title takes the severity text colour, the description stays text/primary. */
+/* Atlas Callout (Figma, read 2026-12-16): title and description both use the severity text colour. */
 .callout--warning .callout-title { color: var(--color-text-warning); }
-.callout--error { background: var(--color-background-error-subtle); color: var(--color-text-primary); }
+.callout--error { background: var(--color-background-error-subtle); color: var(--color-text-error); }
 .callout--error > .i { color: var(--color-icon-error); }
 .callout--error .callout-title { color: var(--color-text-error); }
 
@@ -328,9 +328,6 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 /* Atlas Checkbox: a 16px box inside a 24px touch target, 2px focus ring offset by 2px. */
 .check { display: flex; align-items: flex-start; gap: var(--space-gap-related); cursor: pointer; }
 .check input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: var(--size-indicator-default); height: var(--size-indicator-default); margin: calc((var(--size-control-small) - var(--size-indicator-default)) / 2); border: var(--border-default) solid var(--color-border-strong); border-radius: var(--radius-small); background: var(--color-background-surface-raised-1); cursor: pointer; }
-/* The owners confirmation is an info callout (decisions owners-confirm-card, owners-confirm-no-card, owners-confirm-callout). Its text keeps the primary colour so the label reads like the other checkboxes. */
-.owners-confirm .check input { margin-left: 0; }
-.owners-confirm .check-label { color: var(--color-text-primary); }
 .check input:hover { border-color: var(--color-border-brand); }
 .check input:checked { background: var(--color-background-brand-default); border-color: var(--color-background-brand-default); }
 .check input:checked:hover { background: var(--color-background-brand-hover); border-color: var(--color-background-brand-hover); }

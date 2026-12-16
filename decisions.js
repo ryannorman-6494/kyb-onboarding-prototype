@@ -4315,7 +4315,7 @@ window.DECISIONS = [
     "area": "Visual",
     "where": "Done, Saved, Signed, Details received and Approved badges and the step list",
     "t": "Badges and status text that say done or show success use a small check inside a circle, not a bare check",
-    "b": "Ryan: the bare check was too large. The circle-check icon (the same one already used on Uploaded and the toast) has a smaller check inside a circle, at 16px. Applies to the step list Done, the Saved status, section Done pills, owner Done pills, Details received, Signed and the approved tag.",
+    "b": "Ryan: the bare check was too large. The circle-check icon (the same one already used on Uploaded and the toast) has a smaller check inside a circle, at 16px. Applies to the step list Done, the Saved status, section Done pills, owner Done pills, Details received, Signed and the approved tag. Update, 2026-12-16 (Ryan): reverted. Status pills (Saved, section and owner Done, Details received, Signed, the approved tag) now have no icon at all. The step list, the save status and other ticks went back to the plain check. The uploaded file status, the picked-business callout and the toast keep the circled check, as they had before.",
     "tradeoff": "Not changed: the green filled tick on the completed step screens, the timeline dot, the large icon tile and the hero icon, which are already circles or larger marks; and the bullet ticks in the why popovers.",
     "by": "Ryan",
     "when": "2026-12-16"
@@ -4327,6 +4327,36 @@ window.DECISIONS = [
     "t": "The Add myself button is removed; the applicant's own card is always added and cannot be deleted",
     "b": "Ryan: the button is never shown in the prototype. The applicant's own owner card is added when they choose the business type (owner-form-open-by-default) and cannot be removed (self-owner-required), so nothing could bring the button back. The Add yourself to finish this step message stays as a safeguard, and the invite email message no longer points to Add myself.",
     "tradeoff": "If a future route reaches step 2 with no applicant card, there is no button to add one; only the incomplete message.",
+    "by": "Ryan",
+    "when": "2026-12-16"
+  },
+  {
+    "id": "owners-confirm-warning",
+    "area": "Owners",
+    "where": "Step 2, below the owner cards",
+    "t": "The owners confirmation is a warning callout: alert icon, title 'Your application will be delayed if an owner is missing', 'Add every owner before you continue.', then the checkbox.",
+    "b": "The tick is both an acknowledgment and a warning that the application will be delayed if owners are missing, so it takes the warning severity instead of info. Ryan, 2026-12-16. Supersedes owners-confirm-callout's info colour. The delay claim is Ryan's call and is not sourced from Ops.",
+    "tradeoff": "A warning colour on a required checkbox can read as an error before the user has done anything; the real error state still shows beneath the checkbox.",
+    "by": "Ryan",
+    "when": "2026-12-16"
+  },
+  {
+    "id": "stepper-done-icon-only",
+    "area": "Stepper",
+    "where": "Left step list, completed steps",
+    "t": "A completed step shows only the green circled tick. The word 'Done' is removed from view and kept as an aria-label.",
+    "b": "The tick already says complete, and the word crowded the row. Ryan, 2026-12-16.",
+    "tradeoff": "Colour and icon alone carry the state visually, so the label stays for screen readers.",
+    "by": "Ryan",
+    "when": "2026-12-16"
+  },
+  {
+    "id": "owners-warning-no-checkbox",
+    "area": "Owners",
+    "where": "Step 2, below the owner cards",
+    "t": "The owners warning is a plain Atlas warning callout with no checkbox. It carries the checkbox's information: 'Add yourself and every owner who owns 25% or more.' (wording follows non-profit and invite settings). The tick, its required rule and its error are removed.",
+    "b": "Ryan, 2026-12-16: the warning is enough, it only needs the checkbox's information written in it. Supersedes owners-confirm-warning and owners-confirm-callout. Callout text colours now follow the Atlas Callout in Figma: title and description both use the severity text colour (warning and error were using text/primary for the description). Update, 2026-12-16 (Ryan): the body now starts 'Please ensure you add yourself and every owner…'.",
+    "tradeoff": "No explicit acknowledgment any more, so nothing stops a user continuing with an owner missing; the warning is the only prompt.",
     "by": "Ryan",
     "when": "2026-12-16"
   }

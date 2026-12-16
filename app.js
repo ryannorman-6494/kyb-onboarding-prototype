@@ -703,8 +703,6 @@
       // Prototype only: when true the next file added fails to upload (decision upload-failure-callout).
       // What the applicant has answered on the More info needed screen, keyed by pend reason id (decision pend-reasons-as-requests).
       rfi: {},
-      // The applicant ticks that they have added themselves and every required owner (decision owners-confirm-checkbox).
-      ownersConfirmed: false,
       // Steps where "Save and continue" has been pressed, so errors only appear after an attempt.
       tried: {},
       // Fields the applicant has been in and left. Their problems show straight away; the rest wait for a press of Save and continue.
@@ -1251,8 +1249,6 @@
       // The person filling out the form must be one of the owners, whatever their share (decision self-owner-required).
       if (!isSole() && !state.owners.some((o) => o.self)) { if (!problemsOnly) errs.owners = "Add yourself to finish this step. You're filling out this application, so we need your details" + (isNonprofit() ? "." : ", even if you own less than 25%."); }
       else if (!owners.length) { if (!problemsOnly) errs.owners = "Add the " + (isNonprofit() ? "people who run the organization" : "owners") + " to finish this step."; }
-      // The confirmation counts as one answer on the step, for everyone but a sole proprietor (decision owners-confirm-checkbox).
-      if (!isSole()) { unit(true, !!state.ownersConfirmed); if (!state.ownersConfirmed && !problemsOnly && !errs.owners) errs.ownersConfirm = "Tick the box to confirm you've added everyone."; }
       if (errs.owners) { /* the owner error comes first */ }
       else if (!isCompany()) { /* ownership percentages only apply to companies */ }
       else if (total > 100) errs.ownership = "Ownership comes to more than 100%. Check each owner's percentage.";
@@ -2331,7 +2327,7 @@
     return html`<section class="card" data-key="s4-saved">
   <div class="card-head card-head--flush">
     <div class="grow"><h2 class="card-title">Payout account${pin("bank-no-debit")}</h2></div>
-    <span class="pill pill--positive">${icon("circle-check", 16)}Saved</span>
+    <span class="pill pill--positive">Saved</span>
   </div>
   <div class="bank-acct">
     <span class="icon-tile" aria-hidden="true">${icon("building", 18)}</span>
@@ -2554,7 +2550,7 @@
     // A step the applicant has opened can be returned to, and says whether it is finished or only partly done. Steps not yet opened cannot be reached (decision partial-steps-allowed).
     // A step the applicant has already moved past keeps its percentage ring when they come back to it, in place of the minutes estimate (decision step-ring-stays-on-return).
     // A finished step reads a green tick and Done in place of the ring and 100% (decision step-done-tick).
-    const doneMeta = html`<span class="step-meta step-meta--done">${icon("circle-check", 16)}Done</span>`;
+    const doneMeta = html`<span class="step-meta step-meta--done" role="img" aria-label="Done">${icon("check", 14, "i-b")}</span>`;
     // A step with nothing left to answer reads Done, even if it has never been opened, so the minutes beside the steps always add up to the headline (decision minutes-left-is-the-sum-of-the-steps).
     const minsMeta = (s) => stepMinutesLeft(s.n) ? html`<span class="step-meta">${stepMinutes(s.n)}</span>` : doneMeta;
     const currentMeta = (s) => s.n < state.maxStep ? (stepPct(s.n) >= 100 ? doneMeta : html`<span class="step-meta step-meta--pct">${ringView(stepPct(s.n))}<span class="step-pct">${stepPct(s.n)}%</span></span>`) : minsMeta(s);
@@ -2577,7 +2573,7 @@
     return html`<nav class="rail${state.railOpen ? " is-open" : ""}" data-key="rail" aria-label="Verification steps">
   <div class="progress-head"><span class="progress-title" id="progress-label">Your progress</span><span class="progress-pct">${v.pct}%</span></div>
   <div class="meter" role="progressbar" aria-labelledby="progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v.pct}"><span class="meter-fill" data-width="${v.pct}"></span></div>
-  <p class="progress-note">${v.remainingLabel} · <span class="save-tell${state.saving ? " is-saving" : ""}" data-key="save-tell" role="status">${state.saving ? html`<span class="save-spinner" aria-hidden="true"></span>` : icon("circle-check", 16)}${state.saving ? "Saving…" : "Saved"}</span></p>
+  <p class="progress-note">${v.remainingLabel} · <span class="save-tell${state.saving ? " is-saving" : ""}" data-key="save-tell" role="status">${state.saving ? html`<span class="save-spinner" aria-hidden="true"></span>` : icon("check", 12)}${state.saving ? "Saving…" : "Saved"}</span></p>
   <div class="rail-now" data-key="rail-now"><span class="rail-now-text">${stepName(cur)}</span><button type="button" class="btn btn-neutral btn-sm" aria-expanded="${String(!!state.railOpen)}" aria-controls="rail-steps" data-click="${on(() => setState({ railOpen: !state.railOpen }))}">${state.railOpen ? "Hide steps" : "Show steps"}</button></div>
   <ol class="steps" id="rail-steps">${items}</ol>
 </nav>`;
@@ -2673,7 +2669,7 @@
       const need = sec.fields.filter((x) => x.required && x.kind !== "heading");
       const have = need.filter((x) => !fieldError(x)).length;
       // Prefilled values count like typed ones (decision status-chip-counts-prefilled): Add myself starts partly done, and a new owner has only the 100% ownership percentage prefilled, so it reads 1 of 10 done (the percentage is the share still unaccounted for, never below 25, and 100 for the first owner).
-      const status = !need.length ? "" : have === need.length ? html`<span class="pill pill--positive sec-status">${icon("circle-check", 16)}Done</span>` : have === 0 ? html`<span class="pill pill--warning sec-status">Not started</span>` : html`<span class="pill pill--warning sec-status">${have} of ${need.length} done</span>`;
+      const status = !need.length ? "" : have === need.length ? html`<span class="pill pill--positive sec-status">Done</span>` : have === 0 ? html`<span class="pill pill--warning sec-status">Not started</span>` : html`<span class="pill pill--warning sec-status">${have} of ${need.length} done</span>`;
       // Done at the foot of each section (decision section-done-buttons): on every section but the last it closes this one and opens the next; on the last it closes the whole owner card. Nothing is saved or checked, since each field is kept as it is filled in. The invited owner's own page has no card to close, so its last section has no button.
       const last = idx === secs.length - 1;
       const doneClick = () => {
@@ -2730,14 +2726,14 @@
   <div class="person-head">
     <span class="avatar" aria-hidden="true">${o.initials === "—" || o.initials === "?" ? icon("user", 16) : o.initials}</span>
     <div class="grow">
-      <div class="person-title"><h3 class="person-name">${o.self && !known ? "You" : o.name}</h3>${!recipient && !isOpen && (() => { const p = ownerProgress(o); return !p.need ? "" : p.have === p.need ? html`<span class="pill pill--positive sec-status">${icon("circle-check", 16)}Done</span>` : p.have === 0 ? html`<span class="pill pill--warning sec-status">Not started</span>` : html`<span class="pill pill--warning sec-status">${p.have} of ${p.need} done</span>`; })()}</div>
+      <div class="person-title"><h3 class="person-name">${o.self && !known ? "You" : o.name}</h3>${!recipient && !isOpen && (() => { const p = ownerProgress(o); return !p.need ? "" : p.have === p.need ? html`<span class="pill pill--positive sec-status">Done</span>` : p.have === 0 ? html`<span class="pill pill--warning sec-status">Not started</span>` : html`<span class="pill pill--warning sec-status">${p.have} of ${p.need} done</span>`; })()}</div>
       ${(() => { const m = [o.role, isNonprofit() || !o.pct ? "" : fmtPct(o.pct) + "%"].filter(Boolean).join(" \u00b7 "); return m && html`<div class="person-meta" data-key="meta-${o.id}">${m}</div>`; })()}
       ${invited && !String(ownerVal(o, "name")).trim() && html`<div class="person-meta">Waiting for their details</div>`}
     </div>
     ${!recipient && Object.keys(ERR).some((k) => k.indexOf("o" + o.id + "_") === 0) && html`<span class="pill pill--danger">${icon("alert", 13)}Needs a look</span>`}
     ${!recipient && invited && !o.signedIn && html`<span class="pill pill--warning">${icon("clock", 13)}Invited · ${o.inviteEmail || "filling in their own details"}</span>`}
     ${!recipient && invited && o.signedIn && !o.received && html`<span class="pill pill--neutral">${icon("user", 13)}Signed in · ${o.inviteEmail || "invited"}</span>`}
-    ${!recipient && invited && o.received && html`<span class="pill pill--positive">${icon("circle-check", 16)}Details received${o.receivedAt ? " · " + o.receivedAt : ""}</span>`}
+    ${!recipient && invited && o.received && html`<span class="pill pill--positive">Details received${o.receivedAt ? " · " + o.receivedAt : ""}</span>`}
     ${!recipient && o.status === "pending" && o.revoked && html`<span class="pill pill--neutral">Access removed</span>`}
     ${!recipient && invitesOn() && o.status === "pending" && !isSole() && !o.self && html`<button type="button" class="btn btn-outline btn-xs" data-click="${on(() => openDelegate(o.id))}">${icon("mail", 14)}${o.revoked ? "Send a new invite" : "Send invite"}</button>`}
     ${!recipient && !isOpen && html`<button type="button" class="btn btn-outline btn-xs person-edit" aria-label="Edit ${known ? nm : o.self ? "your details" : "this owner"}" data-click="${on(() => setOwnerDone(o.id, false))}">Edit</button>`}
@@ -2771,7 +2767,7 @@
   ${isCompany() && v.ownersOver100 && ERR.ownership && html`<div data-key="s2-total" data-error="1">${errView("ownership")}</div>`}
   ${errView("owners")}
   ${!isSole() && !v.owners.some((o) => !o.done || Object.keys(ERR).some((k) => k.indexOf("o" + o.id + "_") === 0)) && html`<button type="button" class="add-row" data-key="add-owner" data-click="${on(addOwner)}">${icon("plus", 16)}${addLabel}</button>`}${isSole() ? "" : pin("owner-self-serve")}
-  ${!isSole() && html`<div class="callout owners-confirm" data-key="owners-confirm"${ERR.ownersConfirm ? html` data-error="1"` : ""}><div class="callout-content"><label class="check"><input type="checkbox" id="f-owners-confirm"${attr("checked", !!state.ownersConfirmed)} data-change="${on((e) => setState({ ownersConfirmed: e.target.checked }))}"><span><span class="check-label">${isNonprofit() ? "I've added myself and every person " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who runs the organization" : "I've added myself and every owner " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who owns 25% or more"}${REQ}</span></span></label>${errView("ownersConfirm")}</div></div>`}
+  ${!isSole() && html`<div class="callout callout--warning owners-confirm" data-key="owners-warning" role="note">${icon("alert", 16)}<div class="callout-content"><div class="callout-text"><strong class="callout-title">Your application will be delayed if an owner is missing</strong><span>${isNonprofit() ? "Please ensure you add yourself and every person " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who runs the organization." : "Please ensure you add yourself and every owner " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who owns 25% or more."}</span></div></div></div>`}
 </div>`;
   }
 
@@ -3093,7 +3089,7 @@
     const name = done && state.signFor ? state.signFor.name : String(v.signatoryName || "").trim();
     // The right-hand end of the container: the button until the applicant has signed, then a badge that says where it stands (decision docusign-button-in-document-row).
     let end;
-    if (done) end = html`<span class="pill pill--positive">${icon("circle-check", 16)}${SIGN_COPY.badge.signed}</span>`;
+    if (done) end = html`<span class="pill pill--positive">${SIGN_COPY.badge.signed}</span>`;
     else if (S === "signed") end = html`<span class="pill pill--info">${C === "checking" && html`<span class="spinner" aria-hidden="true"></span>`}${SIGN_COPY.badge.checking}</span>`;
     else {
       const hold = v.signHold || [];
@@ -3438,7 +3434,7 @@ ${v.invitedOwners.length ? html`<div class="stack" data-key="submitted-invited">
 
   function approvedView(v) {
     return html`<section class="approved" data-key="approved">
-  <span class="approved-tag">${icon("circle-check", 16)}Riverside Pilates approved</span>
+  <span class="approved-tag">Riverside Pilates approved</span>
   <h1 class="approved-title">Welcome to Xplor Pay</h1>
   <p class="approved-body">${invitesOn() ? "We've approved your application. Add a merchant to start taking payments, then invite your team and order card readers." : "We've approved your application. Open your payments dashboard to add a merchant and start taking payments. You can add more users there too."}</p>
   <div class="btn-row">
