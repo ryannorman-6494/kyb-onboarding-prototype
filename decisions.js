@@ -3855,7 +3855,7 @@ window.DECISIONS = [
     "area": "Atlas",
     "where": "Every added file: step 4 proof of account, step 6, More info needed",
     "t": "Every added file is the Atlas File row: file icon, name, a status line, and a close button; a failed file takes the error wash with the reason",
-    "b": "Ryan, 2026-12-02: pull the latest Atlas component changes into the prototype. Claude re-read the Atlas Figma file (key 6JIDVBvL8BFSCzWyIbRFar, File row page 3736:2, variants status uploaded, uploading and failed). The File row was built on 2026-11-23 and reverted the same day because Atlas still had it as work in progress (atlas-realign-2026-11-23); Atlas no longer marks it so, and it has a full spec, so it is back. Raised-1 surface, 1px border/default, radius large, padding item, 24px file icon, name Body/Default, meta Caption: a green tick and Uploaded, or Uploading with a 4px success bar that fills over the simulated upload. An icon button on the right removes the file, or cancels while it uploads. A failed file uses the error wash and error border and shows the Atlas reason, This file didn't upload. Check your internet connection, then try again. The prototype's own file tile (Uploaded tick, Uploading pill, Remove link) and the failed callout are gone.",
+    "b": "Ryan, 2026-12-02: pull the latest Atlas component changes into the prototype. Claude re-read the Atlas Figma file (key 6JIDVBvL8BFSCzWyIbRFar, File row page 3736:2, variants status uploaded, uploading and failed). The File row was built on 2026-11-23 and reverted the same day because Atlas still had it as work in progress (atlas-realign-2026-11-23); Atlas no longer marks it so, and it has a full spec, so it is back. Raised-1 surface, 1px border/default, radius large, padding item, 24px file icon, name Body/Default, meta Caption: a green tick and Uploaded, or Uploading with a 4px success bar that fills over the simulated upload. An icon button on the right removes the file, or cancels while it uploads. A failed file uses the error wash and error border and shows the Atlas reason, This file didn't upload. Check your internet connection, then try again. The prototype's own file tile (Uploaded tick, Uploading pill, Remove link) and the failed callout are gone. Update, 2026-12-16 (Ryan): the new Atlas File row has a sunken fill and no border at rest, so the row follows that now.",
     "tradeoff": "The prototype reads nothing from the file, so there is no size and no percentage. The failed row now has a close button, where upload-failure-callout (Ryan) had no buttons; Retry stays off, so adding another file is still the retry. The Atlas Uploading line reads Uploading: 50%; here it only reads Uploading.",
     "by": "Ryan (asked to align with Atlas), Claude (built)",
     "when": "2026-12-02"
@@ -4229,6 +4229,36 @@ window.DECISIONS = [
     "tradeoff": "The confirmation card is visibly separate from the list of owners, which is the point; the step gets 16px taller.",
     "by": "Ryan",
     "when": "2026-12-15"
+  },
+  {
+    "id": "atlas-token-audit-2026-12-16",
+    "area": "Design system",
+    "where": "app.css, app.js, enhance.js",
+    "t": "Every spacing, border, z-index, motion and control size in the prototype now uses an Atlas token; values with no token are listed in ATLAS-TOKEN-AUDIT-2026-12-16.md",
+    "b": "Ryan asked for nothing hard coded unless Atlas has no token, with gaps flagged for Atlas. Tokens were applied by property role, design left unchanged, and small spacing shifts accepted (icons 16px, flow grid 52px). The File row follows the new Atlas spec: sunken fill, no border at rest.",
+    "tradeoff": "A few spacings moved by 2 to 8px; some literals remain until Atlas adds tokens.",
+    "by": "Ryan",
+    "when": "2026-12-16"
+  },
+  {
+    "id": "business-lookup-always-on",
+    "area": "Prototype options",
+    "where": "Prototype options, step 1",
+    "t": "The Business lookup option is removed from Prototype options; the lookup is always the way a business is found",
+    "b": "Ryan: it will always be the lookup style, so the Type everything in choice is not needed.",
+    "tradeoff": "The type-everything route can no longer be shown from the options; applicants can still choose to enter details manually.",
+    "by": "Ryan",
+    "when": "2026-12-16"
+  },
+  {
+    "id": "owners-confirm-no-card",
+    "area": "Owners",
+    "where": "Step 2, confirmation checkbox",
+    "t": "The owners confirmation checkbox sits on the page background, not in a card, indented by the card padding",
+    "b": "Ryan: in a card it looked too similar to the owner cards. The indent keeps the box where it was on screen.",
+    "tradeoff": "Loses the card border that showed the required state; the box itself still turns red on error.",
+    "by": "Ryan",
+    "when": "2026-12-16"
   }
 ];
 

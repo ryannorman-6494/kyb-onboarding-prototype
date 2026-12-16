@@ -101,7 +101,10 @@
       document.body.appendChild(canvas);
       burst = confetti.create(canvas, { resize: true, useWorker: false });
     }
-    const colors = ["#6923f4", "#9b6bf8", "#c9b0fb", "#ffffff"];
+    // The canvas library needs real colour values, so they are read from the Atlas tokens when the burst fires. Confetti is decoration with no
+    // semantic token, so three steps of the purple ramp stand in for the brand colour (flagged in ATLAS-TOKEN-AUDIT-2026-12-16.md).
+    const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    const colors = [token("--color-background-brand-hover"), token("--color-purple-500"), token("--color-purple-300"), token("--color-background-surface-raised-1")];
     burst({ particleCount: 70, spread: 70, startVelocity: 38, origin: { x: 0.5, y: 0.35 }, colors: colors, disableForReducedMotion: true });
     setTimeout(() => burst({ particleCount: 40, spread: 100, startVelocity: 28, origin: { x: 0.5, y: 0.35 }, colors: colors, disableForReducedMotion: true }), 180);
   }

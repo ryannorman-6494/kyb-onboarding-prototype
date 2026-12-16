@@ -47,8 +47,10 @@
   // Boolean attribute, e.g. <input${attr("checked", isOn)}>
   function attr(name, isOn) { return new Markup(isOn ? " " + name : ""); }
 
+  // Icons are sized by Atlas tokens in CSS (size/icon/default, size/icon/large), never by a number here (decision atlas-token-audit-2026-12-16).
+  // A caller that asks for 24 or more gets the large size; everything else gets the default. Atlas says an icon inside a control is default size at every control size.
   function icon(name, size, cls) {
-    return html`<svg class="i${cls ? " " + cls : ""}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-${name}"></use></svg>`;
+    return html`<svg class="i${size >= 24 ? " i--lg" : ""}${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-${name}"></use></svg>`;
   }
   function mark(size) {
     return html`<span class="mark" aria-hidden="true"><svg width="${size}" height="${size}" focusable="false"><use href="#xplor-mark"></use></svg></span>`;
@@ -280,9 +282,7 @@
   const MOREINFO_CARDS = "A card for each request"; // SIMPLE TRIAL
   const MOREINFO_SIMPLE = "Just uploads and notes"; // SIMPLE TRIAL
   // Business lookup on step 1 (decision business-lookup-typeahead): the applicant finds their business by country and name and the name and address are filled in,
-  // or the prototype owner switches it off in Prototype options and every detail is typed in, as before.
-  const LOOKUP_ON = "Find the business by name";
-  const LOOKUP_OFF = "Type everything in";
+  // (The "Type everything in" option was removed from Prototype options on 2026-12-16; the lookup is always on, decision business-lookup-always-on.)
   // Where the whole prototype starts (decision login-default-start): the welcome email and login for a new Odin user by default,
   // or the existing-user email and business picker. The sample business is the Fields start as option, not a start.
   const START_LOGIN = "New Odin User";
@@ -298,7 +298,6 @@
       division: q.get("division") === "clubready" ? DIV_CLUBREADY : DIV_STANDARD,
       region: q.get("region") === "ca" ? "Canada" : "United States",
       start: q.get("start") === "existing" ? START_EXISTING : START_LOGIN,
-      lookup: q.get("lookup") === "off" ? LOOKUP_OFF : LOOKUP_ON,
       data: q.get("data") === "sample" ? "Sample business" : "Empty",
       showNotes: q.get("notes") === "1",
       showErrors: q.get("errors") === "1",
@@ -314,7 +313,6 @@
     if (ctx.division === DIV_CLUBREADY) q.set("division", "clubready");
     if (ctx.region === "Canada") q.set("region", "ca");
     if (ctx.start === START_EXISTING) q.set("start", "existing");
-    if (ctx.lookup === LOOKUP_OFF) q.set("lookup", "off");
     if (ctx.data === "Sample business") q.set("data", "sample");
     if (ctx.showNotes) q.set("notes", "1");
     if (ctx.showErrors) q.set("errors", "1");
@@ -351,7 +349,6 @@
     slice: [SLICE_1, SLICE_2],
     division: [DIV_STANDARD, DIV_CLUBREADY],
     moreInfo: [MOREINFO_CARDS, MOREINFO_SIMPLE], // SIMPLE TRIAL
-    lookup: [LOOKUP_ON, LOOKUP_OFF],
     region: ["United States", "Canada"],
     data: ["Empty", "Sample business"],
     link: [LINK_NEW].concat(Object.keys(LINKS).map((k) => LINKS[k]))
@@ -1560,7 +1557,7 @@
   });
 
   // With the lookup on, the rest of step 1 stays hidden until a business is picked or the applicant chooses to enter details manually. A business whose name is already in (a returning applicant, or after Search again) keeps the sections (decision business-lookup-typeahead).
-  const lookupGate = () => ctx.lookup === LOOKUP_ON && !isSole();
+  const lookupGate = () => !isSole();
   // findRevealed is set once a business is picked or manual entry is chosen and never cleared, so the sections do not vanish if the name is later emptied or the search is reopened.
   const lookupDone = () => state.findRevealed || String(state.a.legalName || "").trim() !== "";
   // all: every card, even the ones still hidden, so the step's progress counts their fields.
@@ -2781,7 +2778,7 @@
   ${errView("owners")}
   ${!isSole() && !v.owners.some((o) => o.self) && html`<button type="button" class="add-row" data-key="add-self" data-click="${on(() => { const me = selfOwner(state.owners); setState({ owners: state.owners.concat([me]), openOwner: me.id }); })}">${icon("user", 16)}Add myself</button>`}
   ${!isSole() && html`<button type="button" class="add-row" data-key="add-owner" data-click="${on(addOwner)}">${icon("plus", 16)}${addLabel}</button>`}${isSole() ? "" : pin("owner-self-serve")}
-  ${!isSole() && html`<div class="card owners-confirm" data-key="owners-confirm"${ERR.ownersConfirm ? html` data-error="1"` : ""}><label class="check"><input type="checkbox" id="f-owners-confirm"${attr("checked", !!state.ownersConfirmed)} data-change="${on((e) => setState({ ownersConfirmed: e.target.checked }))}"><span><span class="check-label">${isNonprofit() ? "I've added myself and every person " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who runs the organization" : "I've added myself and every owner " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who owns 25% or more"}${REQ}</span></span></label>${errView("ownersConfirm")}</div>`}
+  ${!isSole() && html`<div class="owners-confirm" data-key="owners-confirm"${ERR.ownersConfirm ? html` data-error="1"` : ""}><label class="check"><input type="checkbox" id="f-owners-confirm"${attr("checked", !!state.ownersConfirmed)} data-change="${on((e) => setState({ ownersConfirmed: e.target.checked }))}"><span><span class="check-label">${isNonprofit() ? "I've added myself and every person " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who runs the organization" : "I've added myself and every owner " + (invitesOn() ? "" : "who lives in the US or Canada and ") + "who owns 25% or more"}${REQ}</span></span></label>${errView("ownersConfirm")}</div>`}
 </div>`;
   }
 
@@ -3642,7 +3639,6 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
     ${select("Phase", "slice", "slices-option")}
     <label><span class="field-label field-label--block">Flow starts as${pin("start-as-option")}</span><select class="input" data-input="${on((e) => { const f = FLOW_STARTS.filter((x) => x.label === e.target.value)[0] || FLOW_STARTS[0]; setCtx({ start: f.start, link: f.link }); restored = false; resetData(); })}">${FLOW_STARTS.map((f) => html`<option${attr("selected", flowStartNow().label === f.label)}>${f.label}</option>`)}</select></label>
     ${select("Region", "region")}
-    ${select("Business lookup (step 1)", "lookup", "business-lookup-typeahead")}
     ${select("Fields start as", "data")}
     ${select("Division", "division", "division-option")}
     ${divisionOn() && html`<p class="proto-note" data-key="division-note">Shows only the step this division changes (step ${stepNo(docsStepOn() ? 6 : 3)}), with the sample business filled in. The dashed orange outline marks what is different.</p>`}
