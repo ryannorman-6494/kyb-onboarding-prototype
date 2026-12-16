@@ -274,9 +274,6 @@
   // nobody can be invited. Slice 2 is the fuller build, where an owner can be invited to fill in their own details.
   const SLICE_1 = "Phase 1: one person, no invites";
   const SLICE_2 = "Phase 2: invite owners";
-  // Which Xplor division the applicant is onboarding with (decisions division-option, clubready-lease-by-division). In the real product Ops sets it in the admin portal before the form opens.
-  const DIV_STANDARD = "Standard";
-  const DIV_CLUBREADY = "ClubReady";
   // SIMPLE TRIAL (decision moreinfo-simple-trial): a bare More info needed screen, only uploads and notes. To undo: delete every
   // line marked SIMPLE TRIAL and the block between SIMPLE TRIAL:START and SIMPLE TRIAL:END, and the SIMPLE TRIAL rule in app.css. Nothing else depends on it.
   const MOREINFO_CARDS = "A card for each request"; // SIMPLE TRIAL
@@ -295,7 +292,6 @@
     return {
       slice: q.get("phase") === "2" || q.get("slice") === "2" ? SLICE_2 : SLICE_1, // ?phase=2 (?slice=2 still works)
       moreInfo: q.get("moreinfo") === "simple" ? MOREINFO_SIMPLE : MOREINFO_CARDS, // SIMPLE TRIAL
-      division: q.get("division") === "clubready" ? DIV_CLUBREADY : DIV_STANDARD,
       region: q.get("region") === "ca" ? "Canada" : "United States",
       start: q.get("start") === "existing" ? START_EXISTING : START_LOGIN,
       data: q.get("data") === "sample" ? "Sample business" : "Empty",
@@ -310,7 +306,6 @@
     const q = new URLSearchParams();
     if (ctx.slice === SLICE_2) q.set("phase", "2");
     if (ctx.moreInfo === MOREINFO_SIMPLE) q.set("moreinfo", "simple"); // SIMPLE TRIAL
-    if (ctx.division === DIV_CLUBREADY) q.set("division", "clubready");
     if (ctx.region === "Canada") q.set("region", "ca");
     if (ctx.start === START_EXISTING) q.set("start", "existing");
     if (ctx.data === "Sample business") q.set("data", "sample");
@@ -335,8 +330,6 @@
   // documents; Trulioo verifies what it can, and risk ops ask for whatever it could not, on the More info needed screens.
   // Turning Slice 2 on brings the whole step back, which is the one-line way to bring it back for real.
   const docsStepOn = () => ctx.slice === SLICE_2;
-  // A division other than Standard opens the prototype on the one step it changes with the sample business filled in.
-  const divisionOn = () => ctx.division !== DIV_STANDARD;
 
   // "Flow starts as" is one list that sets both where the flow starts and how the emailed link behaves (it merged "Flow starts as" and "Link opened as" on 2026-12-01).
   const FLOW_STARTS = [
@@ -347,7 +340,6 @@
 
   const CONTEXT_OPTIONS = {
     slice: [SLICE_1, SLICE_2],
-    division: [DIV_STANDARD, DIV_CLUBREADY],
     moreInfo: [MOREINFO_CARDS, MOREINFO_SIMPLE], // SIMPLE TRIAL
     region: ["United States", "Canada"],
     data: ["Empty", "Sample business"],
@@ -416,7 +408,7 @@
     "stable-scrollbar-gutter", "checkbox-no-grey-box", "step-ring-stays-on-return",
     "step-done-tick", "checkbox-tick-centred", "tick-beside-field",
     "field-helper-text-trims", "start-as-option", "sales-form-removed",
-    "sample-not-a-start", "division-option"
+    "sample-not-a-start"
   ];
   const decisionShown = (id) => CUT_DECISIONS.indexOf(id) < 0;
   const shownDecisionCount = () => DECISIONS.filter((d) => decisionShown(d.id)).length;
@@ -505,20 +497,15 @@
   });
 
   // Business category is a merchant category code (MCC). The full list lives in mcc-codes.js, but the applicant only sees
-  // the codes set up for their division (decision mcc-from-division). In the real product Ops builds each division in
-  // Odin with its own finite list of codes, so the picker inherits it. These three lists are INVENTED stand-ins
-  // (DIVISION_MCC), not Ops's lists. Standard has 32 codes and ClubReady 14, to show a longer and a shorter list.
+  // the codes set up for their division (decisions mcc-from-division, division-option-removed). In the real product the division
+  // chosen when the application is created (a separate prototype) decides which codes are shown; Ops builds each division in Odin
+  // with its own finite list, so the picker inherits it. This prototype has one division, so one list: these 32 codes are an
+  // INVENTED stand-in (DIVISION_MCC), not Ops's list.
   const MCC_LIST = String(window.MCC_CODES || "").split("\n").filter(Boolean).map((l) => { const p = l.split("\t"); return { code: p[0], name: p[1], label: p[0] + " · " + p[1], hay: (p[0] + " " + p[1]).toLowerCase() }; });
-  const DIVISION_MCC = {
-    [DIV_STANDARD]: ["5462", "5499", "5651", "5732", "5811", "5812", "5814", "5942", "5947", "5977", "5995", "5999", "7221", "7230", "7298", "7299", "7333", "7349", "7392", "7399", "7699", "7911", "7997", "8011", "8041", "8099", "8111", "8299", "8351", "8398", "8641", "8661"],
-    [DIV_CLUBREADY]: ["5499", "5941", "5977", "7230", "7297", "7298", "7299", "7911", "7941", "7997", "7999", "8011", "8041", "8099"]
-  };
+  const DIVISION_MCC = ["5462", "5499", "5651", "5732", "5811", "5812", "5814", "5942", "5947", "5977", "5995", "5999", "7221", "7230", "7298", "7299", "7333", "7349", "7392", "7399", "7699", "7911", "7997", "8011", "8041", "8099", "8111", "8299", "8351", "8398", "8641", "8661"];
   // The codes most applicants pick, most common first (decision mcc-most-common-first). The order is an INVENTED stand-in, not Xplor volume data: replace it with the real ranking when Ops or Product supply one.
-  const MCC_COMMON = {
-    [DIV_STANDARD]: ["5812", "5814", "7230", "5999", "7997", "8099", "7299", "5499"],
-    [DIV_CLUBREADY]: ["7997", "7298", "7999", "7941", "7299", "8099", "8041", "5499"]
-  };
-  const divisionMccs = () => { const codes = DIVISION_MCC[ctx.division] || DIVISION_MCC[DIV_STANDARD]; return MCC_LIST.filter((x) => codes.indexOf(x.code) > -1); };
+  const MCC_COMMON = ["5812", "5814", "7230", "5999", "7997", "8099", "7299", "5499"];
+  const divisionMccs = () => MCC_LIST.filter((x) => DIVISION_MCC.indexOf(x.code) > -1);
   // Every word typed must appear in the code or title, so "bake" and "5462" both find bakeries. An empty search lists the whole division list.
   // Address lookup stand-ins (fake address-lookup): a short fixed list per country. Typing three or more characters shows the addresses that contain every word typed; the real product would search a postal address service.
   const ADDRESS_STUBS = {
@@ -618,7 +605,7 @@
   const searchMcc = (q) => {
     const t = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
     const hit = divisionMccs().filter((x) => !t.length || t.every((w) => x.hay.indexOf(w) > -1));
-    const common = MCC_COMMON[ctx.division] || MCC_COMMON[DIV_STANDARD];
+    const common = MCC_COMMON;
     // The common codes first, in their set order; every other code after them, A to Z by title. Typing a search keeps this order.
     const top = hit.filter((x) => common.indexOf(x.code) > -1).sort((a, b) => common.indexOf(a.code) - common.indexOf(b.code));
     const rest = hit.filter((x) => common.indexOf(x.code) < 0).sort((a, b) => a.name.localeCompare(b.name));
@@ -627,7 +614,7 @@
 
   // A returning visitor to the emailed link gets a saved business back, so that visit borrows the sample one.
   let restored = false;
-  const isSample = () => ctx.data === "Sample business" || restored || divisionOn();
+  const isSample = () => ctx.data === "Sample business" || restored;
   const isSole = () => state.bizType === "individual";
   const isNonprofit = () => state.bizType === "non-profit";
   // "organization" for a non-profit, "business" for everyone else, for copy that names what is applying.
@@ -657,8 +644,8 @@
   function freshState() {
     const sample = isSample();
     return {
-      screen: divisionOn() ? "flow" : startScreen(),
-      step: divisionOn() ? (docsStepOn() ? 6 : 3) : 1,
+      screen: startScreen(),
+      step: 1,
       // The login screen (decision login-default-start): which stage ("credentials" or "change"), the typed values, and any error.
       loginStage: "credentials",
       loginEmail: "dana@riversidepilates.example", // the username the welcome email shows, so a tester need not retype it
@@ -1743,8 +1730,6 @@
     // Canada asks for the bank proof on step 4, where it is required, so it is not asked for again here (decision ca-bank-proof-on-step-4).
     if (!ca) list.push({ key: "bank", title: "Bank account verification", requirement: "Optional", hint: "Any one of these: a void check with your " + orgWord() + " name and account details printed on it, a letter from your bank, or a recent bank statement.", file: "void-check.pdf" });
     if (a.prior === "yes") list.push({ key: "stmt", title: "Last 3 months of processing statements", requirement: "Optional", hint: "Because you've processed cards before, you can add your last 3 months of processing statements from " + (a.priorName || "your prior processor") + ". They help us judge risk.", file: "prior-processor-statement.pdf" });
-    // Division rows (decision clubready-lease-by-division; Club Essentials and its financial history row were removed, see club-essentials-financial-history). Wording is a draft, not approved copy.
-    if (ctx.division === DIV_CLUBREADY && !isNonprofit()) list.push({ key: "lease", division: DIV_CLUBREADY, title: "Signed lease, business " + licWord() + " or utility bill", requirement: "Optional", hint: "Your club's signed lease. If you don't have one yet, a business " + licWord() + " or a utility bill in the " + orgWord() + " name works.", file: "club-lease.pdf" });
     return list;
   }
 
@@ -2855,11 +2840,11 @@
     // Clicking it adds the canned file. Dropping real files adds one tile for each, using only the file's name: nothing is read or sent.
     const action = s === "skipped" ? html`<span class="state-pill state-pill--muted">Not needed</span>` : "";
     const zone = s === "skipped" ? "" : dropZoneView("Add a file for " + d.title, (names) => (names.length ? names : [d.file]).forEach((n) => upload(d.key, n)), cur.files.filter((f) => !f.failed).length);
-    return html`<article class="card card--p20 doc${cls}${d.division ? " is-division" : ""}" data-key="doc-${d.key}"${ERR["doc_" + d.key] ? html` data-error="1"` : ""}>
+    return html`<article class="card card--p20 doc${cls}" data-key="doc-${d.key}"${ERR["doc_" + d.key] ? html` data-error="1"` : ""}>
   <div class="doc-row">
     <span class="icon-tile icon-tile--neutral">${icon("file", 17)}</span>
     <div class="grow">
-      <div class="doc-titlebar"><h3 class="doc-title">${d.title}</h3>${d.pinId ? pin(d.pinId) : ""}${d.division && html`<span class="division-tag">${d.division} only</span>`}</div>
+      <div class="doc-titlebar"><h3 class="doc-title">${d.title}</h3>${d.pinId ? pin(d.pinId) : ""}</div>
       <p class="body-sm">${d.hint}</p>
       ${errView("doc_" + d.key)}
     </div>
@@ -3629,7 +3614,7 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
       const options = CONTEXT_OPTIONS[key];
       const pick = (e) => {
         setCtx({ [key]: options.indexOf(e.target.value) > -1 ? e.target.value : options[0] });
-        if (key === "data" || key === "link" || key === "start" || key === "slice" || key === "division") { restored = false; resetData(); }
+        if (key === "data" || key === "link" || key === "start" || key === "slice") { restored = false; resetData(); }
       };
       return html`<label><span class="field-label field-label--block">${label}${pinId && pin(pinId)}</span><select class="input" data-input="${on(pick)}">${options.map((op) => html`<option${attr("selected", ctx[key] === op)}>${op}</option>`)}</select></label>`;
     };
@@ -3640,8 +3625,6 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
     <label><span class="field-label field-label--block">Flow starts as${pin("start-as-option")}</span><select class="input" data-input="${on((e) => { const f = FLOW_STARTS.filter((x) => x.label === e.target.value)[0] || FLOW_STARTS[0]; setCtx({ start: f.start, link: f.link }); restored = false; resetData(); })}">${FLOW_STARTS.map((f) => html`<option${attr("selected", flowStartNow().label === f.label)}>${f.label}</option>`)}</select></label>
     ${select("Region", "region")}
     ${select("Fields start as", "data")}
-    ${select("Division", "division", "division-option")}
-    ${divisionOn() && html`<p class="proto-note" data-key="division-note">Shows only the step this division changes (step ${stepNo(docsStepOn() ? 6 : 3)}), with the sample business filled in. The dashed orange outline marks what is different.</p>`}
     ${invitesOn() && ctx.link === LINKS.info && (state.screen === "rfi" || state.screen === "submitted") && html`<hr class="proto-rule"><div class="proto-sub">More info needed: Phase 2</div>
     <label class="proto-check" data-key="ops-own"><input type="checkbox"${attr("checked", ctx.opsOwn)} data-change="${on((e) => { setCtx({ opsOwn: e.target.checked }); setState({ screen: e.target.checked ? "rfi" : "submitted", askedMore: !e.target.checked }); })}">Ops sends their own message${pin("more-info-ops-own-message")}</label>
     ${ownMsgOn() && html`<div data-key="ops-own-text"><label class="field-label field-label--block" for="f-ops-msg">Ops message</label><textarea class="input" id="f-ops-msg" rows="4" data-input="${on((e) => setState({ opsMsgText: e.target.value }))}">${state.opsMsgText}</textarea><p class="proto-note">A follow-up in Ops' own words. It replaces the picks below.</p></div>`}`}

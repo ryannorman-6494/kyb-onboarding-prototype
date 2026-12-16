@@ -374,9 +374,9 @@ textarea.input { height: auto; padding: var(--space-padding-cell) var(--componen
 .stack > .person--bare + .person:not(.person--bare) { margin-top: var(--space-gap-group); }
 /* The confirmation card sits a section gap below the add button; the button itself stays a group gap below the owner cards (decision owners-confirm-section-gap). */
 .stack > .owners-confirm { margin-top: calc(var(--space-gap-section) - var(--space-gap-group)); }
-.add-row { display: flex; align-items: center; justify-content: center; gap: var(--space-gap-related); min-height: var(--size-control-large); padding: 0 var(--space-padding-surface); border: var(--border-default) solid transparent; border-radius: var(--radius-default); background: var(--color-background-brand-subtle); color: var(--color-text-brand); font: var(--font-control-default); letter-spacing: var(--type-control-default-letter-spacing); cursor: pointer; width: 100%; transition: background var(--motion-feedback-duration) var(--motion-feedback-easing); }
-/* The add buttons keep the bg/brand/subtle fill and darken on hover or press (decision add-row-subtle-fill). Atlas has no darker subtle token yet, so the hover is bg/brand/subtle mixed with 10% of bg/brand/default; Ryan will add the token to Atlas later. */
-.add-row:hover, .add-row:active { background: color-mix(in srgb, var(--color-background-brand-subtle) 90%, var(--color-background-brand-default)); }
+.add-row { display: flex; align-items: center; justify-content: center; gap: var(--space-gap-related); min-height: var(--size-control-large); padding: 0 var(--space-padding-surface); border: var(--border-default) solid transparent; border-radius: var(--radius-default); background: transparent; color: var(--color-text-brand); font: var(--font-control-default); letter-spacing: var(--type-control-default-letter-spacing); cursor: pointer; width: 100%; transition: background var(--motion-feedback-duration) var(--motion-feedback-easing); }
+/* The add buttons are the Atlas tertiary button at full width: no fill or border at rest, the bg/brand/subtle fill on hover and press, as .btn-ghost (decisions add-row-tertiary, add-row-dashed-outline). */
+.add-row:hover, .add-row:active { background: var(--color-background-brand-subtle); }
 .add-row:focus-visible { outline: var(--border-focus-width) solid var(--color-border-focus); outline-offset: var(--border-focus-offset); }
 
 /* ---------- Step 4: payout method ---------- */
@@ -933,9 +933,6 @@ html[data-motion="enhanced"] .btn:active:not(:disabled) { transform: scale(.98);
 .gate-foot { display: block; margin-top: var(--space-gap-related); font-size: var(--type-caption-default-size); color: var(--color-text-subtle); }
 .invite-note { margin: var(--space-gap-related) 0 var(--space-gap-pair); }
 
-/* Prototype only: marks a document row that exists only for one division (Prototype options > Division). */
-.doc.is-division { outline: var(--border-thick) dashed var(--color-border-brand); outline-offset: var(--border-focus-offset); }
-.division-tag { display: inline-flex; align-items: center; height: var(--size-control-small); padding: 0 var(--space-padding-cell); border-radius: var(--radius-small); font: var(--font-label-default); background: var(--color-background-brand-subtle); color: var(--color-text-brand); }
 
 /* SIMPLE TRIAL: a simple More info card stacks its top row (message box and trash icon) and file row with 20px between them. */
 .simple-doc { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-gap-group); }
