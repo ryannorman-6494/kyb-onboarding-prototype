@@ -454,7 +454,6 @@
     institution: "", transit: "",
     legalProceedings: "", legalProceedingsWhy: "", priorTermination: "", priorTerminationWhy: "",
     taxLiens: "", taxLiensWhy: "", msb: "",
-    matchConsent: false, ofacAck: false, creditConsent: false,
   };
 
   // Canada's made-up business is a corporation, so its name ends Inc. rather than LLC (decision ca-no-llc-structure).
@@ -489,8 +488,7 @@
     bankName: "Umpqua Bank", bankNickname: "Studio operating account", accountHolder: "Riverside Pilates LLC",
     accountType: "Business checking", routing: "323075880",
     accountNumber: "1234 5678 4417", institution: "003", transit: "00172",
-    legalProceedings: "no", priorTermination: "no", taxLiens: "no", msb: "no",
-    matchConsent: true, ofacAck: true, creditConsent: true
+    legalProceedings: "no", priorTermination: "no", taxLiens: "no", msb: "no"
   });
 
   // Business category is a merchant category code (MCC). The full list lives in mcc-codes.js, but the applicant only sees
@@ -1669,16 +1667,7 @@
           fld("taxLiens", ca ? "Any outstanding tax debts owed to the CRA, or court judgments?" : "Any outstanding tax liens or judgments?", "yn", { span: true }),
           a.taxLiens === "yes" ? fld("taxLiensWhy", "Amount and current status", "long", { span: true, conditional: true, placeholder: "How much, and where it stands now." }) : null,
           ca ? null : fld("msb", "Are you a money service business?", "yn", { span: true, hint: "Check cashing, money transfer, currency exchange or cryptocurrency. Most businesses aren't." })
-        ], { pinId: "yes-is-not-no" }),
-        // Soft credit check consent added 2026-12-14 for both Canada and the USA (register soft-credit-check-consent).
-        card("s5-consent", ca ? "Two consents we have to collect" : "Three consents we have to collect", "", [
-          fld("matchConsent", "I agree to a check of the card networks' list of businesses whose card payment agreements were ended", "check", { span: true, hint: "Also called a MATCH check, or a Terminated Merchant File (TMF) check. Mastercard requires it for every merchant account." }),
-          ca ? null : fld("ofacAck", "I understand we'll check your name against the US government sanctions list", "check", { span: true, hint: "Known as screening by the Office of Foreign Assets Control (OFAC). Every US merchant goes through it." }),
-          // Label names the business so it is clear whose details are checked; hint changes for sole proprietors and non-profits (register soft-credit-check-consent). Sole proprietor hint wording is a placeholder until Compliance confirms.
-          fld("creditConsent", "I agree to a soft credit check on " + (String(state.a.dba || "").trim() || String(isSole() ? "" : state.a.legalName || "").trim() || "the " + orgWord()), "check", { span: true, hint: isSole()
-            ? (String(state.a.dba || "").trim() || "Your business") + " is run by you, so the check may use your details. A soft credit check doesn't leave a footprint on a credit report."
-            : "A soft credit check on " + (String(state.a.dba || "").trim() || String(state.a.legalName || "").trim() || "the " + orgWord()) + " doesn't leave a footprint on its credit report." })
-        ])
+        ], { pinId: "yes-is-not-no" })
       ];
     }
     return [];
@@ -1690,7 +1679,7 @@
       2: { t: "Why are we asking?", b: isNonprofit() ? "Anti-money-laundering rules mean the people who run an organization, such as directors or trustees, have to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first." : "Anti-money-laundering rules mean anyone controlling 25% or more of a business has to be named and identified, along with whoever signs the agreement. We have to ask for this. We also need to know who is filling out this application, which is why your own details come first, even if you own less than 25%.", p: [(isNonprofit() ? "" : (ca ? "SIN" : "SSN") + " and ") + "ID numbers go straight to our verification partner", "Never stored on Xplor systems, never visible to Xplor staff", "Owners can fill in their own part by link, so you're never blocked"] },
       3: { t: "Why are we asking?", b: "This isn't a credit check. Your answers help us see what a normal day looks like for you.", p: ["Best guesses are expected, and nothing here is a commitment", "Telling us the history now is faster than us finding it later", "None of it changes the rate you pay"] },
       4: { t: "Why are we asking?", b: ca ? "This is the account your payouts are paid into. A Canadian bank account can't be checked automatically, so we ask for proof of it here and a person checks it after you submit." : "This is the account your payouts are paid into. Our verification partner checks it after you submit, so your payouts go where they should.", p: ["You can change this account later", "Extra accounts are optional and can be added after approval"] },
-      5: { t: "Why are we asking?", b: "Card networks and regulators require these exact questions on every application. If you answer yes to any of them, a person reviews your application.", p: ["The credit check on the business is a soft check, so it doesn't leave a footprint on the business's credit report", "You can explain anything in your own words"] },
+      5: { t: "Why are we asking?", b: "Card networks and regulators require these exact questions on every application. If you answer yes to any of them, a person reviews your application.", p: ["You can explain anything in your own words"] },
       6: { t: "Why are we asking?", b: "Documents are one way our verification partner can confirm the details you've given. They're optional, so you can submit without them.", p: ["Stored encrypted", "Shared only with your verification partner", "Swap out or delete any file before you submit"] },
       7: { t: "What gets sent", b: "One package: your " + orgWord() + " record, the identity and sanctions checks we've already run, " + (isNonprofit() ? "who runs the organization" : "ownership") + ", bank verification, your declarations and the signed agreement.", p: ["Anything missing comes back as one clear request", "A signed copy of the agreement is emailed to you"] }
     }[step];
@@ -2868,10 +2857,27 @@
   // ---------------------------------------------------------------------------
 
   // Sample text for the prototype; the real documents come from legal.
+  // The checks the applicant agrees to by signing. They were three tick boxes on step 5 until 2026-12-16 (decision consents-in-agreement).
+  // Wording is carried over from those boxes and is not approved legal copy. The sole proprietor line is a placeholder until Compliance confirms it.
+  function agreementChecks() {
+    const ca = isCa();
+    const biz = String(state.a.dba || "").trim() || String(isSole() ? "" : state.a.legalName || "").trim() || "the " + orgWord();
+    const letters = "abcdefgh";
+    const items = [
+      "We may check the card networks' list of businesses whose card payment agreements were ended. This is also called a MATCH check, or a Terminated Merchant File (TMF) check. Mastercard requires it for every merchant account.",
+      ca ? null : "We will check your name against the US government sanctions list. This is screening by the Office of Foreign Assets Control (OFAC), and every US merchant goes through it.",
+      "We may run a soft credit check on " + biz + ". " + (isSole()
+        ? (String(state.a.dba || "").trim() || "Your business") + " is run by you, so the check may use your details. A soft credit check doesn't leave a footprint on a credit report."
+        : "A soft credit check doesn't leave a footprint on the " + (isNonprofit() ? "organization's" : "business's") + " credit report.")
+    ].filter(Boolean);
+    return ["By accepting this agreement you agree to the checks below."].concat(items.map((t, n) => "(" + letters[n] + ") " + t));
+  }
+
   const AGREEMENTS = {
     agreement: {
       title: "Merchant services agreement, privacy policy and terms of service", meta: "PDF · 18 pages · version 4.2",
-      sections: [
+      get sections() { return this._s(); },
+      _s: () => [
         ["1. What we provide", "Xplor Pay processes card payments for your business and pays the proceeds out to your bank account."],
         ["2. Fees", "You pay the rates in your fee schedule."],
         ["3. Term and ending the agreement", "There is no minimum term. You can close your account at any time and there is no exit fee."],
@@ -2899,9 +2905,10 @@
           "(b) Documents that are part of this agreement. The terms and conditions, and any other documents this agreement refers to, are part of the agreement.",
           "(c) Fees and compliance. We provide the payment services on condition that you pay all fees and other charges, and that you follow our terms of service and privacy policy, as they may be revised from time to time."
         ]],
-        ["9. Privacy policy: what we collect", "The business, ownership and identity details you give us in this application, and the documents you upload."],
-        ["10. Privacy policy: how it is used", "To verify your business, meet card network and anti-money-laundering requirements, and run your account."],
-        ["11. Privacy policy: who sees it", "Our verification partner and the card networks, where the rules require it. Files are stored encrypted."]
+        ["9. Checks you agree to", agreementChecks()],
+        ["10. Privacy policy: what we collect", "The business, ownership and identity details you give us in this application, and the documents you upload."],
+        ["11. Privacy policy: how it is used", "To verify your business, meet card network and anti-money-laundering requirements, and run your account."],
+        ["12. Privacy policy: who sees it", "Our verification partner and the card networks, where the rules require it. Files are stored encrypted."]
       ]
     }
   };
@@ -2980,7 +2987,7 @@
   // Every word the signing card and window show, in one place for content review. docusign-signing/src/strings.ts holds the same words for the real build.
   const SIGN_COPY = {
     title: "Sign it off",
-    intro: "Review and sign the agreement to finish your application. It includes our terms and confirms that everything you've provided is true. It opens in a window on this page.",
+    intro: "Review and sign the agreement to finish your application. It includes our terms and the checks you agree to, and confirms that everything you've provided is true. It opens in a window on this page.",
     docTitle: "[Agreement title]",
     badge: { checking: "Signing", signed: "Signed" },
     signingNote: "We're recording your signature. This can take a few seconds.",
@@ -3131,6 +3138,8 @@
       <h3 class="docv-h">${SIGN_COPY.docTitle}</h3>
       <p class="docv-p">[Terms for using Xplor Pay. The real window shows the agreement PDF here.]</p>
       <p class="docv-p">[More of the agreement.]</p>
+      <h3 class="docv-h">Checks you agree to</h3>
+      ${agreementChecks().map((t) => html`<p class="docv-p">${t}</p>`)}
       <p class="sign-statement">${SIGN_COPY.statement}</p>
       <button type="button" class="sign-tab${state.signTabDone ? " is-done" : ""}" aria-pressed="${String(!!state.signTabDone)}" data-click="${on(() => setState({ signTabDone: true }))}">${state.signTabDone ? html`<span class="sign-tab-name">${who.name}</span><span class="sign-tab-note">${SIGN_COPY.mock.signedTab}</span>` : html`${icon("pen", 15)}${SIGN_COPY.mock.signTab}`}</button>
     </div>
