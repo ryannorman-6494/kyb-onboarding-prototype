@@ -1569,7 +1569,7 @@
     const ca = isCa();
     if (step === 1) {
       // The lookup is optional help, not a required answer, so it never counts towards the step. A sole proprietor is a person, not a registered business, so is not offered it.
-      const find = lookupGate() ? card("s1-find", "Find your business", "Search for it by name and we'll fill in the name and address. You can change anything we fill in.", [
+      const find = lookupGate() ? card("s1-find", "Find your business", ca ? "Search for it using its full legal name. We'll fill in some details for you. You can change anything we fill in." : "Search for it by name and we'll fill in some details for you. You can change anything we fill in.", [
         fld("bizFind", "Business name", "bizfind", { optional: true, span: true })
       ], { pinId: "business-lookup-typeahead" }) : null;
       if (find && !all && !lookupDone()) return [find];
