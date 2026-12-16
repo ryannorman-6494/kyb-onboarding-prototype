@@ -4279,6 +4279,16 @@ window.DECISIONS = [
     "tradeoff": "The shorter ClubReady list and the optional lease document can no longer be shown. The 32-code list is an invented stand-in until Ops supplies the real one.",
     "by": "Ryan",
     "when": "2026-12-16"
+  },
+  {
+    "id": "fields-start-as-removed",
+    "area": "Prototype options",
+    "where": "Prototype options",
+    "t": "The Fields start as option is removed; the prototype always starts empty, and the sample business is reached by choosing Returning, in progress under Flow starts as",
+    "b": "Ryan: Sample business only filled in the same data without the returning journey, so the one way to see it is the Returning options, which already load it. The ?data=sample address no longer does anything; links with link=returning still load the sample business.",
+    "tradeoff": "A new Odin user can no longer be shown with the sample business pre-filled from the start; they start empty.",
+    "by": "Ryan",
+    "when": "2026-12-16"
   }
 ];
 

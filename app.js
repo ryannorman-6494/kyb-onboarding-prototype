@@ -294,7 +294,6 @@
       moreInfo: q.get("moreinfo") === "simple" ? MOREINFO_SIMPLE : MOREINFO_CARDS, // SIMPLE TRIAL
       region: q.get("region") === "ca" ? "Canada" : "United States",
       start: q.get("start") === "existing" ? START_EXISTING : START_LOGIN,
-      data: q.get("data") === "sample" ? "Sample business" : "Empty",
       showNotes: q.get("notes") === "1",
       showErrors: q.get("errors") === "1",
       link: Object.prototype.hasOwnProperty.call(LINKS, q.get("link")) ? LINKS[q.get("link")] : LINK_NEW,
@@ -308,7 +307,6 @@
     if (ctx.moreInfo === MOREINFO_SIMPLE) q.set("moreinfo", "simple"); // SIMPLE TRIAL
     if (ctx.region === "Canada") q.set("region", "ca");
     if (ctx.start === START_EXISTING) q.set("start", "existing");
-    if (ctx.data === "Sample business") q.set("data", "sample");
     if (ctx.showNotes) q.set("notes", "1");
     if (ctx.showErrors) q.set("errors", "1");
     Object.keys(LINKS).forEach((k) => { if (ctx.link === LINKS[k]) q.set("link", k); });
@@ -342,7 +340,6 @@
     slice: [SLICE_1, SLICE_2],
     moreInfo: [MOREINFO_CARDS, MOREINFO_SIMPLE], // SIMPLE TRIAL
     region: ["United States", "Canada"],
-    data: ["Empty", "Sample business"],
     link: [LINK_NEW].concat(Object.keys(LINKS).map((k) => LINKS[k]))
   };
 
@@ -614,7 +611,7 @@
 
   // A returning visitor to the emailed link gets a saved business back, so that visit borrows the sample one.
   let restored = false;
-  const isSample = () => ctx.data === "Sample business" || restored;
+  const isSample = () => restored;
   const isSole = () => state.bizType === "individual";
   const isNonprofit = () => state.bizType === "non-profit";
   // "organization" for a non-profit, "business" for everyone else, for copy that names what is applying.
@@ -3614,7 +3611,7 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
       const options = CONTEXT_OPTIONS[key];
       const pick = (e) => {
         setCtx({ [key]: options.indexOf(e.target.value) > -1 ? e.target.value : options[0] });
-        if (key === "data" || key === "link" || key === "start" || key === "slice") { restored = false; resetData(); }
+        if (key === "link" || key === "start" || key === "slice") { restored = false; resetData(); }
       };
       return html`<label><span class="field-label field-label--block">${label}${pinId && pin(pinId)}</span><select class="input" data-input="${on(pick)}">${options.map((op) => html`<option${attr("selected", ctx[key] === op)}>${op}</option>`)}</select></label>`;
     };
@@ -3624,7 +3621,6 @@ ${invitesOn() && html`<section class="unlock" data-key="approved-unlock" aria-la
     ${select("Phase", "slice", "slices-option")}
     <label><span class="field-label field-label--block">Flow starts as${pin("start-as-option")}</span><select class="input" data-input="${on((e) => { const f = FLOW_STARTS.filter((x) => x.label === e.target.value)[0] || FLOW_STARTS[0]; setCtx({ start: f.start, link: f.link }); restored = false; resetData(); })}">${FLOW_STARTS.map((f) => html`<option${attr("selected", flowStartNow().label === f.label)}>${f.label}</option>`)}</select></label>
     ${select("Region", "region")}
-    ${select("Fields start as", "data")}
     ${invitesOn() && ctx.link === LINKS.info && (state.screen === "rfi" || state.screen === "submitted") && html`<hr class="proto-rule"><div class="proto-sub">More info needed: Phase 2</div>
     <label class="proto-check" data-key="ops-own"><input type="checkbox"${attr("checked", ctx.opsOwn)} data-change="${on((e) => { setCtx({ opsOwn: e.target.checked }); setState({ screen: e.target.checked ? "rfi" : "submitted", askedMore: !e.target.checked }); })}">Ops sends their own message${pin("more-info-ops-own-message")}</label>
     ${ownMsgOn() && html`<div data-key="ops-own-text"><label class="field-label field-label--block" for="f-ops-msg">Ops message</label><textarea class="input" id="f-ops-msg" rows="4" data-input="${on((e) => setState({ opsMsgText: e.target.value }))}">${state.opsMsgText}</textarea><p class="proto-note">A follow-up in Ops' own words. It replaces the picks below.</p></div>`}`}
