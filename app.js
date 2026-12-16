@@ -1295,11 +1295,11 @@
   }
 
   // The same tally as stepPct, as counts: how many answers the step needs and how many are in. A step with no problems reports every answer as done (decision summary-counts-only).
-  // Time left (decision minutes-left-is-the-sum-of-the-steps): one figure, worked out one way. A step is worth 15 seconds for
+  // Time left (decision minutes-left-is-the-sum-of-the-steps): one figure, worked out one way. A step is worth 12 seconds for
   // every answer it is still missing, at least a minute while anything is missing and nothing once it is complete. The headline
   // is the sum of those, so it always equals the minutes shown beside the unfinished steps in the list. There is no smoothing:
   // the number is what is actually left, which is what Ryan asked for, and it can move on a single answer.
-  const SECONDS_PER_ANSWER = 15;
+  const SECONDS_PER_ANSWER = 12;
   function stepMinutesLeft(n) {
     const c = stepCount(n);
     const left = Math.max(0, c.total - c.done);
@@ -1323,7 +1323,7 @@
     try { return minutesLeft(); } finally { state.bizType = t; state.owners = o; }
   }
   // Minutes beside a step in the list (decision time-per-field-step-list): the same figure, for that step alone.
-  // When everything left adds up to under a minute (usually just the agreement, 15 seconds), the figures are in seconds, so the applicant sees how close the end is rather than a "1 min" floor (decision progress-counts-answers).
+  // When everything left adds up to under a minute (usually just the agreement, 12 seconds), the figures are in seconds, so the applicant sees how close the end is rather than a "1 min" floor (decision progress-counts-answers).
   const stepSecondsLeft = (n) => { const c = stepCount(n); return Math.max(0, c.total - c.done) * SECONDS_PER_ANSWER; };
   const secondsLeft = () => stepsShown().reduce((x, st) => x + stepSecondsLeft(st.n), 0);
   const justSeconds = () => { const t = secondsLeft(); return t > 0 && t < 60; };
