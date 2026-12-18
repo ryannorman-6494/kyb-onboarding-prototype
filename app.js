@@ -2380,7 +2380,7 @@
     function emailView() {
       const existing = ctx.start === START_EXISTING;
       const step = (n, t, d) => html`<li class="em-step"><span class="em-step-num">${n}</span><span><strong>${t}</strong><br>${d}</span></li>`;
-      const subject = existing ? "Your Xplor Pay application is ready to start" : "Welcome to Xplor Pay: your sign-in details";
+      const subject = existing ? "Your Xplor Pay application is ready to start" : "Welcome to Xplor Pay: here's how it works";
       // An existing user has no temporary password and no forced password change: Sign in goes to the business picker.
       const signIn = existing ? () => setState({ screen: "pickBusiness", pickedBiz: "" }) : () => setState({ screen: "login", loginStage: "credentials", loginErr: "" });
       return html`<div class="mailview" data-key="email${existing ? "-existing" : ""}">
@@ -2391,28 +2391,36 @@
   <div class="em-wrap">
     <div class="em-logo"><img src="assets/xplor-pay-logo.png" alt="Xplor Pay" width="150"></div>
     <div class="em">
-      <div class="em-hero">${existing ? html`<h1>Your application is ready to start</h1><p>We've started a new Xplor Pay application for Riverside Pilates. Sign in to your existing account to pick it up.</p>` : html`<h1>Welcome to Xplor Pay</h1><p>Your account is ready. Here are your sign-in details, so you can sign in and get started.</p>`}</div>
+      <div class="em-hero">${existing ? html`<h1>Your application is ready to start</h1><p>We've started a new Xplor Pay application for Riverside Pilates. Sign in to your existing account to pick it up.</p>` : html`<h1>Welcome to Xplor Pay!</h1><p>We've set up your account so Riverside Pilates can apply to take payments. Here's how it works.</p>`}</div>
       <div class="em-body">
+        ${existing ? "" : html`<h2>Why you're getting this email</h2>
+        <p>We've created an Xplor Pay account for you. Next, you'll tell us about Riverside Pilates, and we'll review it.</p>
+        <h2>How it works</h2>
+        <ol class="em-steps">
+          ${step(1, "Sign in", "Use the details in this email.")}
+          ${step(2, "Choose a new password", "We'll ask you to replace the temporary one straight away.")}
+          ${step(3, "Tell us about your business", "Answer the questions in your application. We'll help guide you through.")}
+          ${step(4, "We review it", "We'll email you when we have a decision.")}
+        </ol>`}
         <h2>${existing ? "Your application" : "Your sign-in details"}</h2>
-        <p>${existing ? "You already have an account, so there's nothing new to set up. Sign in with the same details you always use." : "Use these to sign in for the first time. Your temporary password works for 30 days, so sign in before then."}</p>
+        <p>${existing ? "You already have an account, so there's nothing new to set up. Sign in with the same details you always use." : "Your temporary password works for 7 days, so sign in before then."}</p>
         <div class="em-creds">
           ${existing ? html`<div class="em-label">Business</div><div class="em-val">Riverside Pilates</div><div class="em-label">Your username</div><div class="em-val">dana@riversidepilates.example</div>` : html`<div class="em-label">Username</div><div class="em-val">dana@riversidepilates.example</div>
           <div class="em-label">Temporary password</div><div class="em-val em-mono">Xp-7Kd2-demo</div>`}
         </div>
         <button type="button" class="em-btn" data-click="${on(signIn)}">Sign in</button>
-        <hr class="em-rule">
+        <p class="em-small">Button not working? Copy this link into your browser:<br><a href="#" class="em-link" data-click="${on(signIn)}">https://xplorpay.example/sign-in</a>${existing ? html`<br><br>Forgotten your password? <a href="#" class="em-link" data-click="${on(() => showToast("Prototype only", "Resetting a password isn't part of this prototype.", "info"))}">Reset it here</a>.` : ""}</p>
+        ${existing ? html`<hr class="em-rule">
         <h2>What happens next</h2>
         <ol class="em-steps">
-          ${existing ? html`${step(1, "Sign in", "Use your existing username and password.")}
+          ${step(1, "Sign in", "Use your existing username and password.")}
           ${step(2, "Open your application", "You'll see it waiting for you as soon as you're in.")}
-          ${step(3, "Tell us about your business", "Answer a few questions, and we'll review your application.")}` : html`${step(1, "Sign in", "Use the username and temporary password above.")}
-          ${step(2, "Choose a new password", "We'll ask you to replace the temporary one straight away.")}
-          ${step(3, "Start your application", "Tell us about your business, and we'll review your application.")}`}
-        </ol>
-        <div class="em-note"><strong>Didn't expect this email?</strong> You can ignore it, and nothing will change. If you'd like to check, contact us at onboarding.payments@xplortechnologies.com.</div>
+          ${step(3, "Tell us about your business", "Answer a few questions, and we'll review your application.")}
+        </ol>` : ""}
+        <div class="em-note"><strong>Didn't expect this email?</strong> You can ignore it${existing ? ", and nothing will change. If you'd like to check, contact us" : ". To check, contact us"} at onboarding.payments@xplortechnologies.com.</div>
       </div>
     </div>
-    <p class="em-foot">This email was sent to dana@riversidepilates.example because ${existing ? "a new application was started on your Xplor Pay account" : "an Xplor Pay account was set up for you"}.<br>&copy; Xplor Technologies. All rights reserved.</p>
+    <p class="em-foot">This email was sent to dana@riversidepilates.example because ${existing ? "a new application was started on your Xplor Pay account" : "an Xplor Pay account was set up for you"}.<br>Need help? onboarding.payments@xplortechnologies.com<br>&copy; Xplor Technologies. All rights reserved.</p>
   </div>
 </div>`;
     }
@@ -3808,7 +3816,7 @@ function focusDialog(id) {
       if (last.screen !== null) window.scrollTo(0, 0);
       const cur = STEPS[state.step - 1];
       document.title = (state.screen === "flow" ? "Step " + stepNo(state.step) + " of " + stepTotal() + " · " + stepName(cur)
-        : state.screen === "email" ? (ctx.start === START_EXISTING ? "Your Xplor Pay application is ready to start" : "Welcome to Xplor Pay: your sign-in details")
+        : state.screen === "email" ? (ctx.start === START_EXISTING ? "Your Xplor Pay application is ready to start" : "Welcome to Xplor Pay: here's how it works")
         : state.screen === "pickBusiness" ? "Choose a business"
         : state.screen === "login" ? (state.loginStage === "change" ? "Change your password" : "Sign in")
         : state.screen === "welcome" ? "Business verification"

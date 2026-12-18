@@ -906,6 +906,8 @@ html[data-motion="enhanced"] .btn:active:not(:disabled) { transform: scale(.98);
 .em-step { display: flex; gap: 16px; font-size: 15px; line-height: 22px; margin-bottom: 20px; }
 .em-step strong { color: #282F35; }
 .em-step-num { flex: none; width: 28px; height: 28px; border-radius: 14px; background: #EBE5FF; color: #6923F4; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.em-small { margin: 14px 0 32px !important; font-size: 13px; line-height: 20px; }
+.em-link { color: #6923F4; text-decoration: underline; word-break: break-all; }
 .em-note { background: #F1F6FA; border-left: 4px solid #3ACBCA; border-radius: 4px; padding: 16px 20px; font-size: 14px; line-height: 21px; }
 .em-note strong { color: #282F35; }
 .em-foot { max-width: 600px; margin: 20px auto 0; text-align: center; font-size: 12px; line-height: 18px; color: #8C969F; }
